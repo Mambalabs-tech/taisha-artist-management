@@ -22,12 +22,18 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
-  const supabase = createClient();
 
   const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setLoading(true);
+
+    // The Supabase browser client is created here (on the client, on
+    // submit) rather than at component body level. Creating it during
+    // static prerendering would fail because the Supabase URL/key env
+    // vars aren't available at build time; it's only needed when the
+    // user actually submits the form.
+    const supabase = createClient();
 
     // The emailed link returns to /auth/callback, which exchanges it
     // for a recovery session and forwards to /reset-password (issue
