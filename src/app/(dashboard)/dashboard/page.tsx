@@ -42,6 +42,14 @@ export default function DashboardPage() {
   )
 }
 
+export function CrmDashboard() {
+  return (
+    <Suspense fallback={null}>
+      <DashboardPageInner />
+    </Suspense>
+  )
+}
+
 function DashboardPageInner() {
   const t = useTranslations('Dashboard.overview')
   const router = useRouter()
