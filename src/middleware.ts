@@ -27,8 +27,10 @@ export async function middleware(request: NextRequest) {
   const supabaseConfig = getSupabasePublicConfig();
 
   if (!supabaseConfig) {
+    // The public artist website lives at the root (`/`, `/music`, `/contact`,
+    // `/shop`) and must not require Supabase or a session. Everything else
+    // below is the private management system.
     const needsSupabase =
-      pathname === '/' ||
       pathname.startsWith('/auth/') ||
       pathname.startsWith('/join/') ||
       pathname.startsWith('/collaborate/') ||
@@ -122,10 +124,10 @@ export async function middleware(request: NextRequest) {
   // Protected pages - redirect to login if not authenticated
   // Every top-level route under src/app/(dashboard)/ belongs here —
   // middleware.test.ts reads that directory and fails on a missing one.
+  // The public website (`/`, `/music`, `/contact`, `/shop`) is excluded.
   if (
     !user &&
-    (pathname === '/' ||
-      protectedPaths.some((path) => pathname.startsWith(path)))
+    protectedPaths.some((path) => pathname.startsWith(path))
   ) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';

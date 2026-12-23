@@ -29,7 +29,7 @@
   },
   "packageManager": "npm@10.9.9",
   "scripts": {
-    "dev": "PORT=3001 next dev",
+    "dev": "PORT=3003 next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

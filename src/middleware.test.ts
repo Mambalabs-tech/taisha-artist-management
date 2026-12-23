@@ -119,13 +119,13 @@ describe("middleware — refreshed auth cookies survive redirects", () => {
     expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
   });
 
-  it("redirects an unauthenticated visitor from the root to /login", async () => {
+  it("lets an unauthenticated visitor access the public website root", async () => {
     mockUser = null;
 
     const res = await middleware(new NextRequest("https://app.test/"));
 
-    expect(res.status).toBe(307);
-    expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("location")).toBeNull();
   });
 
   it("redirects an unauthenticated visitor from /crm to /login", async () => {
@@ -182,14 +182,14 @@ describe("middleware — refreshed auth cookies survive redirects", () => {
     expect(res.status).toBe(503);
   });
 
-  it("fails closed at the root when Supabase is not configured", async () => {
+  it("renders the public website root without Supabase configured", async () => {
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
     delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
     const res = await middleware(new NextRequest("https://app.test/"));
 
-    expect(res.status).toBe(503);
+    expect(res.status).toBe(200);
   });
 });
 
