@@ -42,6 +42,246 @@ BEGIN
     RAISE EXCEPTION 'public.accounts is missing — migration 017 did not apply';
   END IF;
 
+  IF to_regprocedure('public.current_artist_workspace_role(uuid)') IS NULL THEN
+    RAISE EXCEPTION 'public.current_artist_workspace_role(uuid) is missing — migration 071 did not apply';
+  END IF;
+  IF (
+    SELECT COUNT(*) FROM pg_trigger
+    WHERE tgname IN (
+      'profiles_clear_artist_workspace_refs_on_account_change',
+      'profiles_clear_artist_workspace_refs_on_delete'
+    )
+      AND tgrelid = 'public.profiles'::regclass
+      AND NOT tgisinternal
+  ) <> 2 THEN
+    RAISE EXCEPTION 'artist workspace profile reference cleanup triggers are missing — migration 071 did not apply';
+  END IF;
+  IF (
+    SELECT COUNT(*) FROM pg_trigger
+    WHERE tgname IN (
+      'artist_milestones_clear_task_refs',
+      'artist_tasks_clear_parent_refs'
+    )
+      AND NOT tgisinternal
+  ) <> 2 THEN
+    RAISE EXCEPTION 'artist task relationship cleanup triggers are missing — migration 071 did not apply';
+  END IF;
+  IF (
+    SELECT COUNT(*)
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname IN (
+        'artist_projects',
+        'artist_milestones',
+        'artist_tasks',
+        'artist_task_comments'
+      )
+      AND c.relrowsecurity
+  ) <> 4 THEN
+    RAISE EXCEPTION 'an artist project/task table is missing or does not have RLS enabled — migration 071 did not apply';
+  END IF;
+  IF has_column_privilege('authenticated', 'public.artist_projects', 'account_id', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.artist_projects', 'created_by_user_id', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.artist_tasks', 'account_id', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.artist_tasks', 'created_by_user_id', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.artist_task_comments', 'author_user_id', 'UPDATE') THEN
+    RAISE EXCEPTION 'authenticated can change an artist workspace tenant or creator field — migration 071 grants are wrong';
+  END IF;
+  IF NOT has_column_privilege('authenticated', 'public.artist_projects', 'status', 'UPDATE')
+     OR NOT has_column_privilege('authenticated', 'public.artist_tasks', 'status', 'UPDATE')
+     OR NOT has_column_privilege('authenticated', 'public.artist_task_comments', 'body', 'UPDATE') THEN
+    RAISE EXCEPTION 'authenticated is missing expected artist workspace update fields — migration 071 grants are wrong';
+  END IF;
+  IF (
+    SELECT COUNT(*)
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname IN ('artist_correspondence', 'artist_follow_ups')
+      AND c.relrowsecurity
+  ) <> 2 THEN
+    RAISE EXCEPTION 'an outreach table is missing or does not have RLS enabled — migration 072 did not apply';
+  END IF;
+  IF to_regprocedure('public.enforce_artist_outreach_relationships()') IS NULL THEN
+    RAISE EXCEPTION 'the outreach relationship guard is missing — migration 072 did not apply';
+  END IF;
+  IF has_table_privilege('authenticated', 'public.artist_correspondence', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.artist_follow_ups', 'account_id', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.artist_follow_ups', 'contact_id', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.artist_follow_ups', 'created_by_user_id', 'UPDATE')
+     OR NOT has_column_privilege('authenticated', 'public.artist_follow_ups', 'status', 'UPDATE') THEN
+    RAISE EXCEPTION 'authenticated outreach update privileges are too broad or incomplete — migration 072 grants are wrong';
+  END IF;
+  IF (
+    SELECT COUNT(*)
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname = 'artist_calendar_events'
+      AND c.relrowsecurity
+  ) <> 1 THEN
+    RAISE EXCEPTION 'calendar events are missing or do not have RLS enabled — migration 073 did not apply';
+  END IF;
+  IF to_regprocedure('public.enforce_artist_calendar_event_relationships()') IS NULL
+     OR NOT EXISTS (
+       SELECT 1 FROM pg_trigger
+       WHERE tgname = 'artist_calendar_events_enforce_relationships'
+         AND tgrelid = 'public.artist_calendar_events'::regclass
+         AND NOT tgisinternal
+     ) THEN
+    RAISE EXCEPTION 'calendar event relationship guard is missing — migration 073 did not apply';
+  END IF;
+  IF has_table_privilege('authenticated', 'public.artist_calendar_events', 'DELETE')
+     OR has_column_privilege('authenticated', 'public.artist_calendar_events', 'account_id', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.artist_calendar_events', 'created_by_user_id', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.artist_calendar_events', 'reminder_sent_at', 'UPDATE')
+     OR NOT has_column_privilege('authenticated', 'public.artist_calendar_events', 'status', 'UPDATE')
+     OR NOT has_column_privilege('authenticated', 'public.artist_calendar_events', 'cancelled_at', 'UPDATE') THEN
+    RAISE EXCEPTION 'calendar event update grants are too broad or incomplete — migration 073 grants are wrong';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'notifications'
+      AND column_name = 'artist_calendar_event_id'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.notifications'::regclass
+      AND conname = 'notifications_type_check'
+      AND pg_get_constraintdef(oid) LIKE '%artist_calendar_reminder%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.notifications'::regclass
+      AND conname = 'notifications_type_check'
+      AND pg_get_constraintdef(oid) LIKE '%task_due_reminder%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.notifications'::regclass
+      AND conname = 'notifications_type_check'
+      AND pg_get_constraintdef(oid) LIKE '%recording_review_reminder%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.notifications'::regclass
+      AND conname = 'notifications_type_check'
+      AND pg_get_constraintdef(oid) LIKE '%artist_daily_briefing%'
+  ) THEN
+    RAISE EXCEPTION 'Phase 8 notification types are missing — migration 079 did not apply';
+  END IF;
+  IF to_regprocedure('public.process_artist_calendar_reminders()') IS NULL
+     OR has_function_privilege('authenticated', 'public.process_artist_calendar_reminders()', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.process_artist_calendar_reminders()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'calendar reminder processor is missing or has incorrect grants — migration 073 did not apply';
+  END IF;
+  IF (
+    SELECT COUNT(*)
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname IN (
+        'artist_recording_songs',
+        'artist_recording_sessions',
+        'artist_recording_versions',
+        'artist_recording_reviews'
+      )
+      AND c.relrowsecurity
+  ) <> 4 THEN
+    RAISE EXCEPTION 'a recording table is missing or does not have RLS enabled — migration 074 did not apply';
+  END IF;
+  IF to_regprocedure('public.enforce_artist_recording_relationships()') IS NULL
+     OR to_regprocedure('public.transition_artist_recording_version(uuid,text,text)') IS NULL THEN
+    RAISE EXCEPTION 'recording relationship or approval functions are missing — migration 074 did not apply';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.transition_artist_recording_version(uuid,text,text)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.transition_artist_recording_version(uuid,text,text)', 'EXECUTE')
+     OR has_table_privilege('authenticated', 'public.artist_recording_versions', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.artist_recording_versions', 'DELETE')
+     OR has_any_column_privilege('authenticated', 'public.artist_recording_reviews', 'INSERT')
+     OR has_any_column_privilege('authenticated', 'public.artist_recording_reviews', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.artist_recording_reviews', 'DELETE')
+     OR has_table_privilege('authenticated', 'public.artist_recording_songs', 'DELETE')
+     OR has_table_privilege('authenticated', 'public.artist_recording_sessions', 'DELETE')
+     OR has_column_privilege('authenticated', 'public.artist_recording_songs', 'account_id', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.artist_recording_songs', 'created_by_user_id', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.artist_recording_sessions', 'song_id', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.artist_recording_sessions', 'created_by_user_id', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.artist_recording_versions', 'status', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.artist_recording_reviews', 'reviewed_by_user_id', 'UPDATE')
+     OR NOT has_column_privilege('authenticated', 'public.artist_recording_songs', 'status', 'UPDATE')
+     OR NOT has_column_privilege('authenticated', 'public.artist_recording_sessions', 'status', 'UPDATE') THEN
+    RAISE EXCEPTION 'recording table or review function grants are too broad or incomplete — migration 074 grants are wrong';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname = 'artist_documents'
+      AND c.relrowsecurity
+  ) THEN
+    RAISE EXCEPTION 'artist_documents is missing or does not have RLS enabled — migration 075 did not apply';
+  END IF;
+  IF to_regprocedure('public.enforce_artist_document_relationships()') IS NULL
+     OR to_regprocedure('public.clear_artist_document_user_ref()') IS NULL
+     OR to_regprocedure('public.prevent_account_delete_with_artist_documents()') IS NULL THEN
+    RAISE EXCEPTION 'artist document relationship or cleanup guards are missing — migration 075 did not apply';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM storage.buckets
+    WHERE id = 'artist-documents'
+      AND public = FALSE
+      AND file_size_limit = 16777216
+  ) THEN
+    RAISE EXCEPTION 'artist-documents bucket must be private and capped at 16 MiB — migration 075 did not apply';
+  END IF;
+  IF (
+    SELECT COUNT(*)
+    FROM pg_policies
+    WHERE schemaname = 'storage'
+      AND tablename = 'objects'
+      AND policyname IN (
+        'Artist documents are readable by workspace members',
+        'Managers and assistants upload artist documents',
+        'Managers and assistants delete artist documents'
+      )
+  ) <> 3 THEN
+    RAISE EXCEPTION 'artist document storage policies are incomplete — migration 075 did not apply';
+  END IF;
+  IF NOT has_column_privilege('authenticated', 'public.artist_documents', 'original_name', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.artist_documents', 'UPDATE')
+     OR NOT has_table_privilege('authenticated', 'public.artist_documents', 'DELETE')
+     OR has_any_column_privilege('anon', 'public.artist_documents', 'SELECT')
+     OR has_table_privilege('anon', 'public.artist_documents', 'DELETE') THEN
+    RAISE EXCEPTION 'artist document table grants are too broad or incomplete — migration 075 grants are wrong';
+  END IF;
+     IF (
+       SELECT COUNT(*)
+       FROM pg_class c
+       JOIN pg_namespace n ON n.oid = c.relnamespace
+       WHERE n.nspname = 'public'
+         AND c.relname IN ('artist_workspace_roles', 'artist_project_shares')
+         AND c.relrowsecurity
+     ) <> 2 THEN
+       RAISE EXCEPTION 'artist team tables are missing or do not have RLS enabled — migration 076 did not apply';
+     END IF;
+     IF to_regprocedure('public.set_artist_workspace_role(uuid,uuid,text)') IS NULL
+        OR to_regprocedure('public.is_artist_project_shared(uuid)') IS NULL
+        OR to_regprocedure('public.peek_artist_project_share(text)') IS NULL
+        OR to_regprocedure('public.accept_artist_project_share(text)') IS NULL
+        OR to_regprocedure('public.clear_artist_team_user_refs()') IS NULL THEN
+       RAISE EXCEPTION 'artist team authorization or cleanup functions are missing — migration 076 did not apply';
+     END IF;
+     IF has_table_privilege('authenticated', 'public.artist_workspace_roles', 'INSERT')
+        OR has_table_privilege('authenticated', 'public.artist_workspace_roles', 'UPDATE')
+        OR has_table_privilege('authenticated', 'public.artist_project_shares', 'DELETE')
+        OR has_column_privilege('authenticated', 'public.artist_project_shares', 'accepted_by_user_id', 'UPDATE')
+        OR has_column_privilege('authenticated', 'public.artist_project_shares', 'accepted_at', 'UPDATE')
+        OR has_any_column_privilege('anon', 'public.artist_project_shares', 'SELECT')
+        OR NOT has_function_privilege('anon', 'public.peek_artist_project_share(text)', 'EXECUTE')
+        OR has_function_privilege('anon', 'public.accept_artist_project_share(text)', 'EXECUTE')
+        OR has_function_privilege('authenticated', 'public.clear_artist_team_user_refs()', 'EXECUTE') THEN
+       RAISE EXCEPTION 'artist team grants are too broad or incomplete — migration 076 grants are wrong';
+     END IF;
+
   -- The BSUID index (040) is the only thing stopping a username-only
   -- WhatsApp sender from forking a new contact per inbound message. A
   -- typo in its name would apply cleanly and guarantee nothing.
@@ -245,6 +485,39 @@ BEGIN
       )
   ) <> 4 THEN
     RAISE EXCEPTION 'normalize_storage_media_urls triggers are missing — migration 069 did not apply';
+  END IF;
+
+  IF (
+    SELECT COUNT(*)
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname IN (
+        'slack_connections',
+        'slack_channel_mappings',
+        'slack_event_deliveries',
+        'slack_inbound_events',
+        'slack_oauth_states',
+        'slack_user_mappings'
+      )
+      AND c.relrowsecurity
+  ) <> 6 THEN
+    RAISE EXCEPTION 'a Slack integration table is missing or does not have RLS enabled — migration 077 did not apply';
+  END IF;
+  IF has_column_privilege('authenticated', 'public.slack_connections', 'bot_token', 'SELECT')
+     OR has_column_privilege('authenticated', 'public.slack_connections', 'bot_token', 'INSERT')
+     OR has_column_privilege('authenticated', 'public.slack_connections', 'bot_token', 'UPDATE')
+     OR has_any_column_privilege('anon', 'public.slack_connections', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.slack_event_deliveries', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.slack_inbound_events', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.slack_oauth_states', 'SELECT')
+     OR NOT has_column_privilege('authenticated', 'public.slack_connections', 'team_id', 'SELECT')
+     OR NOT has_column_privilege('authenticated', 'public.slack_channel_mappings', 'event_types', 'UPDATE')
+     OR NOT has_table_privilege('service_role', 'public.slack_event_deliveries', 'UPDATE') THEN
+    RAISE EXCEPTION 'Slack integration grants are too broad or incomplete — migration 077 grants are wrong';
+  END IF;
+  IF to_regprocedure('public.review_artist_recording_version(uuid,text,text,uuid)') IS NULL THEN
+    RAISE EXCEPTION 'Slack recording review RPC is missing — migration 078 did not apply';
   END IF;
 
   RAISE NOTICE 'schema verification passed';

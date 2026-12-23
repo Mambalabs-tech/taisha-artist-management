@@ -57,6 +57,14 @@ export class ForbiddenError extends Error {
   }
 }
 
+export class ServiceUnavailableError extends Error {
+  readonly status = 503 as const;
+  constructor(message: string) {
+    super(message);
+    this.name = "ServiceUnavailableError";
+  }
+}
+
 /**
  * Convert one of the typed errors above (or anything else) into a
  * `NextResponse`. Routes can do:
@@ -71,6 +79,9 @@ export class ForbiddenError extends Error {
  */
 export function toErrorResponse(err: unknown): NextResponse {
   if (err instanceof UnauthorizedError || err instanceof ForbiddenError) {
+    return NextResponse.json({ error: err.message }, { status: err.status });
+  }
+  if (err instanceof ServiceUnavailableError) {
     return NextResponse.json({ error: err.message }, { status: err.status });
   }
   console.error("[toErrorResponse] uncategorized error:", err);

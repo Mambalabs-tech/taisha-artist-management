@@ -36,6 +36,7 @@ function LoginPageInner() {
   // account. After a successful sign-in we send them to the join
   // page to accept rather than to /dashboard.
   const inviteToken = searchParams.get("invite");
+  const collaborationToken = searchParams.get("collaborate");
   const t = useTranslations("LoginPage");
   // Set by /auth/callback when an emailed link (confirmation, password
   // reset) could not be turned into a session — see src/lib/auth/callback.ts.
@@ -77,8 +78,10 @@ function LoginPageInner() {
     // back to /login — which looks like the page "just refreshing"
     // instead of signing in (issue #365). Mirrors the deliberate full
     // reload the invite-accept flow already uses in join/[token].
-    const destination = inviteToken
-      ? `/join/${encodeURIComponent(inviteToken)}`
+    const destination = collaborationToken
+      ? `/collaborate/${encodeURIComponent(collaborationToken)}`
+      : inviteToken
+        ? `/join/${encodeURIComponent(inviteToken)}`
       : "/dashboard";
     window.location.href = destination;
   };
@@ -88,17 +91,17 @@ function LoginPageInner() {
       <Card className="w-full max-w-md border-border bg-card">
         <CardHeader className="items-center text-center">
           <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-            {inviteToken ? (
+            {inviteToken || collaborationToken ? (
               <UsersRound className="h-6 w-6 text-primary" />
             ) : (
               <MessageSquare className="h-6 w-6 text-primary" />
             )}
           </div>
           <CardTitle className="text-xl text-foreground">
-            {inviteToken ? t('titleAccept') : t('titleWelcome')}
+            {inviteToken || collaborationToken ? t('titleAccept') : t('titleWelcome')}
           </CardTitle>
           <CardDescription className="text-muted-foreground">
-            {inviteToken
+            {inviteToken || collaborationToken
               ? t('descAccept')
               : t('descWelcome')}
           </CardDescription>
@@ -166,9 +169,11 @@ function LoginPageInner() {
             {t('noAccount')}{" "}
             <Link
               href={
-                inviteToken
-                  ? `/signup?invite=${encodeURIComponent(inviteToken)}`
-                  : "/signup"
+                collaborationToken
+                  ? `/signup?collaborate=${encodeURIComponent(collaborationToken)}`
+                  : inviteToken
+                    ? `/signup?invite=${encodeURIComponent(inviteToken)}`
+                    : "/signup"
               }
               className="text-primary hover:text-primary/80"
             >

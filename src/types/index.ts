@@ -1,6 +1,7 @@
-import type { AccountRole } from "@/lib/auth/roles";
-import type { InteractiveMessagePayload } from "@/lib/whatsapp/interactive";
-import type { ContactReferralSource } from "@/lib/contacts/referral-source";
+import type { AccountRole } from '@/lib/auth/roles';
+import type { ArtistWorkspaceRole } from '@/lib/artist-workspace/roles';
+import type { InteractiveMessagePayload } from '@/lib/whatsapp/interactive';
+import type { ContactReferralSource } from '@/lib/contacts/referral-source';
 
 export type {
   InteractiveMessagePayload,
@@ -9,7 +10,7 @@ export type {
   InteractiveButton,
   InteractiveListRow,
   InteractiveListSection,
-} from "@/lib/whatsapp/interactive";
+} from '@/lib/whatsapp/interactive';
 
 export interface Profile {
   id: string;
@@ -75,6 +76,7 @@ export interface AccountMember {
   email: string | null;
   avatar_url: string | null;
   role: AccountRole;
+  artist_workspace_role: ArtistWorkspaceRole;
   joined_at: string;
 }
 
@@ -88,7 +90,7 @@ export interface AccountInvitation {
   id: string;
   account_id: string;
   /** Roles offered via invite — owner is never offered. */
-  role: Exclude<AccountRole, "owner">;
+  role: Exclude<AccountRole, 'owner'>;
   created_by_user_id: string | null;
   label: string | null;
   created_at: string;
@@ -204,7 +206,12 @@ export interface Conversation {
 // Notifications (migration 027)
 // ============================================================
 
-export type NotificationType = 'conversation_assigned';
+export type NotificationType =
+  | 'conversation_assigned'
+  | 'artist_calendar_reminder'
+  | 'task_due_reminder'
+  | 'recording_review_reminder'
+  | 'artist_daily_briefing';
 
 export interface Notification {
   id: string;
@@ -214,6 +221,7 @@ export interface Notification {
   type: NotificationType;
   conversation_id?: string;
   contact_id?: string;
+  artist_calendar_event_id?: string;
   /** Who triggered it. Null when an automation/system assigned it. */
   actor_user_id?: string;
   title: string;
@@ -233,7 +241,8 @@ export type ContentType =
   | 'template'
   /** Customer tapped a reply button or list row on a message we sent. */
   | 'interactive';
-export type MessageStatus = 'sending' | 'sent' | 'delivered' | 'read' | 'failed';
+export type MessageStatus =
+  'sending' | 'sent' | 'delivered' | 'read' | 'failed';
 
 export interface Message {
   id: string;
@@ -416,8 +425,10 @@ export interface Deal {
   assignee?: Profile;
 }
 
-export type BroadcastStatus = 'draft' | 'scheduled' | 'sending' | 'sent' | 'failed';
-export type RecipientStatus = 'pending' | 'sent' | 'delivered' | 'read' | 'replied' | 'failed';
+export type BroadcastStatus =
+  'draft' | 'scheduled' | 'sending' | 'sent' | 'failed';
+export type RecipientStatus =
+  'pending' | 'sent' | 'delivered' | 'read' | 'replied' | 'failed';
 
 export interface Broadcast {
   id: string;
@@ -564,8 +575,10 @@ export interface SendMessageStepConfig {
 export interface InteractiveStepOptions {
   wait_for_reply?: boolean;
 }
-export type SendButtonsStepConfig = InteractiveMessagePayload & InteractiveStepOptions;
-export type SendListStepConfig = InteractiveMessagePayload & InteractiveStepOptions;
+export type SendButtonsStepConfig = InteractiveMessagePayload &
+  InteractiveStepOptions;
+export type SendListStepConfig = InteractiveMessagePayload &
+  InteractiveStepOptions;
 
 export interface SendTemplateStepConfig {
   template_name: string;
@@ -608,10 +621,7 @@ export interface WaitStepConfig {
 }
 
 export type ConditionSubject =
-  | 'contact_field'
-  | 'tag_presence'
-  | 'message_content'
-  | 'time_of_day';
+  'contact_field' | 'tag_presence' | 'message_content' | 'time_of_day';
 
 export interface ConditionStepConfig {
   subject: ConditionSubject;
@@ -714,4 +724,101 @@ export interface QuickReply {
   interactive_payload?: InteractiveMessagePayload | null;
   created_at: string;
   updated_at: string;
+}
+
+// ============================================================
+// Reports — artist-operations analytics (Phase 9)
+// ============================================================
+
+export type ReportRange = '7d' | '30d' | '90d';
+
+export interface ReportOverview {
+  /** Headline counts across the artist workspace. */
+  projects: {
+    total: number;
+    active: number;
+    completed: number;
+    cancelled: number;
+  };
+  tasks: {
+    total: number;
+    open: number;
+    completed: number;
+    overdue: number;
+  };
+  recordings: {
+    total: number;
+    submitted: number;
+    approved: number;
+    changesRequested: number;
+  };
+  calendar: {
+    total: number;
+    scheduled: number;
+    cancelled: number;
+    today: number;
+  };
+  notifications: {
+    total: number;
+    unread: number;
+    byType: Record<string, number>;
+  };
+  generatedAt: string;
+}
+
+export interface ProjectMetric {
+  id: string;
+  title: string;
+  status: string;
+  priority: string;
+  taskCount: number;
+  taskCompleted: number;
+  completionPct: number;
+  updatedAt: string | null;
+}
+
+export interface TaskMetric {
+  id: string;
+  title: string;
+  status: string;
+  priority: string;
+  projectTitle: string | null;
+  assigneeUserId: string | null;
+  dueAt: string | null;
+  isOverdue: boolean;
+}
+
+export interface RecordingMetric {
+  id: string;
+  label: string;
+  status: string;
+  songId: string | null;
+  createdByUserId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CalendarMetric {
+  id: string;
+  title: string;
+  eventType: string;
+  startsAt: string;
+  endsAt: string;
+  status: string;
+  projectId: string | null;
+}
+
+export interface NotificationMetric {
+  id: string;
+  type: NotificationType;
+  title: string;
+  readAt: string | null;
+  createdAt: string;
+  userId: string;
+}
+
+export interface ReportsExport {
+  format: 'csv' | 'json';
+  data: string;
+  filename: string;
 }

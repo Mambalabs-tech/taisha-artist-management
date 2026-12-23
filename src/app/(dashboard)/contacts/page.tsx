@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { Suspense, useState, useEffect, useCallback, useRef } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { toast } from 'sonner';
 import type { Contact, Tag, ContactTag } from '@/types';
@@ -72,9 +73,38 @@ interface ContactWithTags extends Contact {
 }
 
 export default function ContactsPage() {
+  return (
+    <Suspense fallback={null}>
+      <ContactsPageWithQuery />
+    </Suspense>
+  );
+}
+
+function ContactsPageWithQuery() {
+  const searchParams = useSearchParams();
+  const initialContactId = searchParams.get('contact');
+  const initialCreate = searchParams.get('create') === '1';
+
+  return (
+    <ContactsPageContent
+      key={`${initialContactId ?? ''}:${initialCreate ? 'create' : ''}`}
+      initialContactId={initialContactId}
+      initialCreate={initialCreate}
+    />
+  );
+}
+
+function ContactsPageContent({
+  initialContactId,
+  initialCreate,
+}: {
+  initialContactId: string | null;
+  initialCreate: boolean;
+}) {
   const t = useTranslations('Contacts.page');
   const locale = useLocale();
   const tGate = useTranslations('GatedButton');
+  const router = useRouter();
   const supabase = createClient();
   const canEdit = useCan('send-messages');
   const canEditSettings = useCan('edit-settings');
@@ -89,16 +119,24 @@ export default function ContactsPage() {
   const [countryCode, setCountryCode] = useState<string | null>(null);
 
   // Modals
-  const [formOpen, setFormOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(initialCreate && canEdit);
   const [editContact, setEditContact] = useState<Contact | null>(null);
   const [editContactTags, setEditContactTags] = useState<ContactTag[]>([]);
-  const [detailOpen, setDetailOpen] = useState(false);
-  const [detailContactId, setDetailContactId] = useState<string | null>(null);
+  const [detailOpen, setDetailOpen] = useState(!!initialContactId);
+  const [detailContactId, setDetailContactId] =
+    useState<string | null>(initialContactId);
   const [importOpen, setImportOpen] = useState(false);
   const [customFieldsOpen, setCustomFieldsOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Contact | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    if (!initialCreate || !canEdit || formOpen) return;
+    // Wait for the account role to load before opening the requested form.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFormOpen(true);
+  }, [canEdit, formOpen, initialCreate]);
 
   // Bulk selection (page-scoped — only the loaded rows are selectable)
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -268,6 +306,16 @@ export default function ContactsPage() {
   function openDetail(contactId: string) {
     setDetailContactId(contactId);
     setDetailOpen(true);
+  }
+
+  function handleFormOpenChange(open: boolean) {
+    setFormOpen(open);
+    if (!open && initialCreate) router.replace('/contacts', { scroll: false });
+  }
+
+  function handleDetailOpenChange(open: boolean) {
+    setDetailOpen(open);
+    if (!open && initialContactId) router.replace('/contacts', { scroll: false });
   }
 
   function confirmDelete(contact: Contact) {
@@ -768,7 +816,7 @@ export default function ContactsPage() {
       {/* Contact Form Dialog */}
       <ContactForm
         open={formOpen}
-        onOpenChange={setFormOpen}
+        onOpenChange={handleFormOpenChange}
         contact={editContact}
         contactTags={editContactTags}
         onSaved={() => {
@@ -784,7 +832,7 @@ export default function ContactsPage() {
       {/* Contact Detail Sheet */}
       <ContactDetailView
         open={detailOpen}
-        onOpenChange={setDetailOpen}
+        onOpenChange={handleDetailOpenChange}
         contactId={detailContactId}
         onUpdated={fetchContacts}
       />

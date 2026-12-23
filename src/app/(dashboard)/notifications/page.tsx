@@ -6,7 +6,16 @@ import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { notificationsAccountFilter } from "@/lib/notifications/unread-count";
 import type { Notification } from "@/types";
-import { Bell, CheckCheck, Loader2, UserPlus } from "lucide-react";
+import {
+  Bell,
+  CalendarDays,
+  CheckCheck,
+  Clock,
+  LayoutGrid,
+  Loader2,
+  Music2,
+  UserPlus,
+} from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -15,10 +24,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { getDateLocale } from "@/i18n/date-locale";
 import { notificationText } from "@/lib/notifications/notification-text";
 
-// Icon per notification type. Only one type exists today
-// (conversation_assigned) but this keeps future types a one-line add.
+// Icon per notification type. Keeps future types a one-line add.
 const TYPE_ICON: Record<Notification["type"], typeof Bell> = {
   conversation_assigned: UserPlus,
+  artist_calendar_reminder: CalendarDays,
+  task_due_reminder: Clock,
+  recording_review_reminder: Music2,
+  artist_daily_briefing: LayoutGrid,
 };
 
 export default function NotificationsPage() {
@@ -145,6 +157,10 @@ export default function NotificationsPage() {
   const handleClick = useCallback(
     (n: Notification) => {
       if (!n.read_at) markRead(n.id);
+      if (n.artist_calendar_event_id) {
+        router.push("/calendar");
+        return;
+      }
       if (n.conversation_id) {
         router.push(`/inbox?c=${n.conversation_id}`);
       }

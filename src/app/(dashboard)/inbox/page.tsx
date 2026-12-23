@@ -510,7 +510,17 @@ function InboxPageInner() {
     [activeConversation?.id, router]
   );
 
-  const [newConversationOpen, setNewConversationOpen] = useState(false);
+  const [newConversationOpen, setNewConversationOpen] = useState(
+    searchParams.get("new") === "1"
+  );
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("new");
+    const query = params.toString();
+    router.replace(query ? `/inbox?${query}` : "/inbox", { scroll: false });
+  }, [router, searchParams]);
+
   const handleOpenNewConversation = useCallback(() => {
     setNewConversationOpen(true);
   }, []);

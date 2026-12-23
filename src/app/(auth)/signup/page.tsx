@@ -35,6 +35,7 @@ function SignupPageInner() {
   // sends the verified user to /join/<token> so they land on the
   // redeem step instead of being dropped on /dashboard.
   const inviteToken = searchParams.get("invite");
+  const collaborationToken = searchParams.get("collaborate");
   const t = useTranslations("SignupPage");
 
   const [fullName, setFullName] = useState("");
@@ -72,8 +73,10 @@ function SignupPageInner() {
     // for a session and forwards to `next` (issue #592). Supabase still
     // has to allow this origin under Authentication → URL Configuration
     // → Redirect URLs; see docs/auth-emails.md.
-    const next = inviteToken
-      ? `/join/${encodeURIComponent(inviteToken)}`
+    const next = collaborationToken
+      ? `/collaborate/${encodeURIComponent(collaborationToken)}`
+      : inviteToken
+        ? `/join/${encodeURIComponent(inviteToken)}`
       : "/dashboard";
     const emailRedirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
 
@@ -121,9 +124,11 @@ function SignupPageInner() {
           <CardContent>
             <Link
               href={
-                inviteToken
-                  ? `/login?invite=${encodeURIComponent(inviteToken)}`
-                  : "/login"
+                collaborationToken
+                  ? `/login?collaborate=${encodeURIComponent(collaborationToken)}`
+                  : inviteToken
+                    ? `/login?invite=${encodeURIComponent(inviteToken)}`
+                    : "/login"
               }
             >
               <Button
@@ -144,17 +149,17 @@ function SignupPageInner() {
       <Card className="w-full max-w-md border-border bg-card">
         <CardHeader className="items-center text-center">
           <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-            {inviteToken ? (
+            {inviteToken || collaborationToken ? (
               <UsersRound className="h-6 w-6 text-primary" />
             ) : (
               <MessageSquare className="h-6 w-6 text-primary" />
             )}
           </div>
           <CardTitle className="text-xl text-foreground">
-            {inviteToken ? t("titleJoin") : t("title")}
+            {inviteToken || collaborationToken ? t("titleJoin") : t("title")}
           </CardTitle>
           <CardDescription className="text-muted-foreground">
-            {inviteToken ? t("descJoin") : t("desc")}
+            {inviteToken || collaborationToken ? t("descJoin") : t("desc")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -238,9 +243,11 @@ function SignupPageInner() {
             {t("haveAccount")}{" "}
             <Link
               href={
-                inviteToken
-                  ? `/login?invite=${encodeURIComponent(inviteToken)}`
-                  : "/login"
+                collaborationToken
+                  ? `/login?collaborate=${encodeURIComponent(collaborationToken)}`
+                  : inviteToken
+                    ? `/login?invite=${encodeURIComponent(inviteToken)}`
+                    : "/login"
               }
               className="text-primary hover:text-primary/80"
             >

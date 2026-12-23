@@ -1,0 +1,35 @@
+import { NextResponse } from 'next/server'
+import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
+import { publicSlackConnection, loadAccountSlackConnection } from '@/lib/slack/connections'
+import { getT } from '@/lib/i18n/translate'
+
+const t = getT('Api')
+
+export const dynamic = 'force-dynamic'
+
+/**
+ * GET /api/slack/connections?account_id=...
+ *
+ * Returns the caller's account Slack connection without the encrypted
+ * bot token (safe for the client). Redirects/404 when not connected.
+ */
+export async function GET(request: Request) {
+  try {
+    const { supabase, accountId } = await getCurrentAccount()
+
+    const { searchParams } = new URL(request.url)
+    const requestedAccount = searchParams.get('account_id')
+    if (requestedAccount && requestedAccount !== accountId) {
+      return NextResponse.json({ error: t('slack.accountMismatch') }, { status: 403 })
+    }
+
+    const connection = await loadAccountSlackConnection(supabase, accountId)
+    if (!connection) {
+      return NextResponse.json({ connection: null })
+    }
+
+    return NextResponse.json({ connection: publicSlackConnection(connection) })
+  } catch (err) {
+    return toErrorResponse(err)
+  }
+}

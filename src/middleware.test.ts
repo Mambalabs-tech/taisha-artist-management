@@ -11,6 +11,7 @@ import { NextRequest } from "next/server";
 //                      of the test is that these must survive onto whatever
 //                      response the middleware returns — including redirects.
 let mockUser: { id: string } | null = null;
+let usedSupabaseConfig: { url: string; key: string } | null = null;
 let refreshedCookies: Array<{
   name: string;
   value: string;
@@ -19,22 +20,25 @@ let refreshedCookies: Array<{
 
 vi.mock("@supabase/ssr", () => ({
   createServerClient: (
-    _url: string,
-    _key: string,
+    url: string,
+    key: string,
     opts: {
       cookies: { setAll: (c: typeof refreshedCookies) => void };
     },
-  ) => ({
-    auth: {
-      // Mirrors real auth-js: an expired access token is transparently
-      // refreshed inside getUser(), which rotates the refresh token and
-      // pushes the new cookies through setAll() before resolving.
-      getUser: async () => {
-        if (refreshedCookies.length) opts.cookies.setAll(refreshedCookies);
-        return { data: { user: mockUser } };
+  ) => {
+    usedSupabaseConfig = { url, key };
+    return {
+      auth: {
+        // Mirrors real auth-js: an expired access token is transparently
+        // refreshed inside getUser(), which rotates the refresh token and
+        // pushes the new cookies through setAll() before resolving.
+        getUser: async () => {
+          if (refreshedCookies.length) opts.cookies.setAll(refreshedCookies);
+          return { data: { user: mockUser } };
+        },
       },
-    },
-  }),
+    };
+  },
 }));
 
 // Imported after the mock is registered.
@@ -43,6 +47,8 @@ const { middleware } = await import("./middleware");
 beforeEach(() => {
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://test.supabase.co";
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-key";
+  delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  usedSupabaseConfig = null;
   mockUser = null;
   refreshedCookies = [];
 });
@@ -111,6 +117,79 @@ describe("middleware — refreshed auth cookies survive redirects", () => {
     // No redirect — the normal NextResponse.next() already carries cookies.
     expect(res.headers.get("location")).toBeNull();
     expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
+  });
+
+  it("redirects an unauthenticated visitor from the root to /login", async () => {
+    mockUser = null;
+
+    const res = await middleware(new NextRequest("https://app.test/"));
+
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
+  });
+
+  it("redirects an unauthenticated visitor from /crm to /login", async () => {
+    mockUser = null;
+
+    const res = await middleware(new NextRequest("https://app.test/crm"));
+
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
+  });
+
+  it("uses the publishable key when configured", async () => {
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test";
+    delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+    await middleware(new NextRequest("https://app.test/dashboard"));
+
+    expect(usedSupabaseConfig).toEqual({
+      url: "https://test.supabase.co",
+      key: "sb_publishable_test",
+    });
+  });
+
+  it("allows legacy music paths to redirect to the private portal preview", async () => {
+    mockUser = null;
+
+    const res = await middleware(
+      new NextRequest("https://app.test/music/release-slug"),
+    );
+
+    expect(res.headers.get("location")).toBeNull();
+  });
+
+  it("fails closed on protected pages when Supabase is not configured", async () => {
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+    const res = await middleware(
+      new NextRequest("https://app.test/dashboard"),
+    );
+
+    expect(res.status).toBe(503);
+    expect(await res.text()).toContain("Supabase authentication is not configured");
+  });
+
+  it("fails closed at /crm when Supabase is not configured", async () => {
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+    const res = await middleware(new NextRequest("https://app.test/crm"));
+
+    expect(res.status).toBe(503);
+  });
+
+  it("fails closed at the root when Supabase is not configured", async () => {
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+    const res = await middleware(new NextRequest("https://app.test/"));
+
+    expect(res.status).toBe(503);
   });
 });
 
