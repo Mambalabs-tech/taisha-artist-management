@@ -15,6 +15,11 @@ import {
   getProjectInAccount,
   projectResourceFailure,
 } from '@/lib/artist-workspace/project-resource';
+import {
+  buildTaskActivityEntries,
+  logTaskActivities,
+  validateTaskReferences,
+} from '@/lib/artist-workspace/task-resource';
 import { getT } from '@/lib/i18n/translate';
 
 const t = getT('Projects.api');
@@ -57,27 +62,81 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         { status: 409 }
       );
     }
-    if (parsed.value.milestone_id) {
-      const { data: milestone, error } = await context.supabase
-        .from('artist_milestones')
-        .select('id')
-        .eq('account_id', context.accountId)
-        .eq('project_id', id)
-        .eq('id', parsed.value.milestone_id)
-        .maybeSingle();
-      if (error) {
+    delete parsed.value.project_id;
+
+    const currentResult = await context.supabase
+      .from('artist_tasks')
+      .select('*')
+      .eq('account_id', context.accountId)
+      .eq('project_id', id)
+      .eq('id', taskId)
+      .is('archived_at', null)
+      .maybeSingle();
+    if (currentResult.error) {
+      return projectResourceFailure(
+        currentResult.error,
+        'load task before update failed',
+        t('updateFailed')
+      );
+    }
+    if (!currentResult.data) {
+      return NextResponse.json({ error: t('notFound') }, { status: 404 });
+    }
+    const current = currentResult.data as Record<string, unknown>;
+
+    const references = await validateTaskReferences(
+      context.supabase,
+      context.accountId,
+      {
+        projectId: id,
+        milestoneId:
+          parsed.value.milestone_id !== undefined
+            ? parsed.value.milestone_id
+            : ((current.milestone_id as string | null) ?? null),
+        parentTaskId:
+          parsed.value.parent_task_id !== undefined
+            ? parsed.value.parent_task_id
+            : ((current.parent_task_id as string | null) ?? null),
+        assigneeUserId:
+          parsed.value.assignee_user_id !== undefined
+            ? parsed.value.assignee_user_id
+            : ((current.assignee_user_id as string | null) ?? null),
+        taskId,
+      }
+    );
+    if (!references.ok) {
+      if (references.kind === 'db_error') {
         return projectResourceFailure(
-          error,
-          'validate task milestone failed',
+          references.error,
+          references.context,
           t('updateFailed')
         );
       }
-      if (!milestone) {
+      if (references.code === 'project_not_found') {
+        return NextResponse.json({ error: t('notFound') }, { status: 404 });
+      }
+      if (references.code === 'project_archived') {
         return NextResponse.json(
-          { error: t('invalid_input') },
-          { status: 400 }
+          { error: t('projectArchived') },
+          { status: 409 }
         );
       }
+      return NextResponse.json(
+        { error: t('invalid_input') },
+        { status: 400 }
+      );
+    }
+
+    const startAt =
+      parsed.value.start_at !== undefined
+        ? parsed.value.start_at
+        : ((current.start_at as string | null) ?? null);
+    const dueAt =
+      parsed.value.due_at !== undefined
+        ? parsed.value.due_at
+        : ((current.due_at as string | null) ?? null);
+    if (startAt && dueAt && Date.parse(dueAt) < Date.parse(startAt)) {
+      return NextResponse.json({ error: t('invalid_input') }, { status: 400 });
     }
 
     const updates = {
@@ -91,6 +150,9 @@ export async function PATCH(request: Request, { params }: RouteContext) {
           }
         : {}),
     };
+    const entries = buildTaskActivityEntries(current, updates);
+    if (entries.length === 0) entries.push({ action: 'updated', field: null });
+
     const { data, error } = await context.supabase
       .from('artist_tasks')
       .update(updates)
@@ -101,6 +163,13 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       .select('*')
       .maybeSingle();
     if (error) {
+      const code = (error as { code?: string }).code;
+      if (code === '23514' || code === '23503') {
+        return NextResponse.json(
+          { error: t('invalid_input') },
+          { status: 400 }
+        );
+      }
       return projectResourceFailure(
         error,
         'update task failed',
@@ -110,6 +179,12 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     if (!data) {
       return NextResponse.json({ error: t('notFound') }, { status: 404 });
     }
+    await logTaskActivities(context.supabase, {
+      accountId: context.accountId,
+      taskId,
+      actorUserId: context.userId,
+      entries,
+    });
     return NextResponse.json({ task: data });
   } catch (error) {
     return toErrorResponse(error);

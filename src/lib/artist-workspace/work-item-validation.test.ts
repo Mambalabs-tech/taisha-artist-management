@@ -53,10 +53,55 @@ describe('parseTaskInput', () => {
     ).toEqual({ ok: false, error: 'invalid_input' });
   });
 
-  it('rejects empty updates and unknown fields', () => {
+  it('accepts full task management fields', () => {
+    expect(
+      parseTaskInput(
+        {
+          title: 'Mix vocals',
+          project_id: 'a0000000-0000-4000-8000-000000000001',
+          assignee_user_id: 'b0000000-0000-4000-8000-000000000001',
+          parent_task_id: 'c0000000-0000-4000-8000-000000000001',
+          start_at: '2026-05-01T09:00:00.000Z',
+          due_at: '2026-05-02T09:00:00.000Z',
+          estimate_minutes: 90,
+        },
+        true
+      )
+    ).toEqual({
+      ok: true,
+      value: {
+        title: 'Mix vocals',
+        project_id: 'a0000000-0000-4000-8000-000000000001',
+        assignee_user_id: 'b0000000-0000-4000-8000-000000000001',
+        parent_task_id: 'c0000000-0000-4000-8000-000000000001',
+        start_at: '2026-05-01T09:00:00.000Z',
+        due_at: '2026-05-02T09:00:00.000Z',
+        estimate_minutes: 90,
+      },
+    });
+  });
+
+  it('rejects empty updates, malformed fields and unknown fields', () => {
     expect(parseTaskInput({})).toEqual({ ok: false, error: 'no_fields' });
     expect(
       parseTaskInput({ title: 'Task', project_id: 'other' }, true)
+    ).toEqual({ ok: false, error: 'invalid_input' });
+    expect(parseTaskInput({ estimate_minutes: 0 })).toEqual({
+      ok: false,
+      error: 'invalid_input',
+    });
+    expect(
+      parseTaskInput(
+        {
+          title: 'Task',
+          start_at: '2026-05-02T09:00:00.000Z',
+          due_at: '2026-05-01T09:00:00.000Z',
+        },
+        true
+      )
+    ).toEqual({ ok: false, error: 'invalid_input' });
+    expect(
+      parseTaskInput({ title: 'Task', account_id: 'other' }, true)
     ).toEqual({ ok: false, error: 'invalid_input' });
   });
 });

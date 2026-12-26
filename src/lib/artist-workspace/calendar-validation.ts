@@ -4,6 +4,7 @@ export const CALENDAR_EVENT_TYPES = [
   'meeting',
   'rehearsal',
   'recording',
+  'interview',
   'performance',
   'release',
   'travel',

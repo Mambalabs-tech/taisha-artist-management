@@ -124,3 +124,62 @@ export function artistDocumentStoragePath(
       .slice(0, 120) || 'document';
   return `account-${accountId}/${objectId}/${safeName}`;
 }
+
+export interface TaskAttachmentUploadInput {
+  original_name: string;
+  content_type: string;
+  file_size: number;
+}
+
+export function parseTaskAttachmentUpload(
+  input: unknown
+): ParseResult<TaskAttachmentUploadInput> {
+  if (!isRecord(input)) return { ok: false, error: 'invalid_input' };
+  if (
+    typeof input.fileName !== 'string' ||
+    typeof input.contentType !== 'string' ||
+    typeof input.fileSize !== 'number'
+  ) {
+    return { ok: false, error: 'file_required' };
+  }
+
+  const originalName = input.fileName.trim();
+  const contentType = input.contentType.trim().toLowerCase();
+  if (
+    !originalName ||
+    originalName.length > 255 ||
+    /[\\/\u0000-\u001f\u007f]/.test(originalName)
+  ) {
+    return { ok: false, error: 'invalid_input' };
+  }
+  if (!Number.isSafeInteger(input.fileSize) || input.fileSize <= 0) {
+    return { ok: false, error: 'invalid_input' };
+  }
+  if (input.fileSize > ARTIST_DOCUMENT_MAX_BYTES) {
+    return { ok: false, error: 'file_too_large' };
+  }
+
+  const extension = originalName
+    .slice(originalName.lastIndexOf('.'))
+    .toLowerCase();
+  if (!DOCUMENT_TYPES[extension]?.has(contentType)) {
+    return { ok: false, error: 'unsupported_file' };
+  }
+
+  return {
+    ok: true,
+    value: {
+      original_name: originalName,
+      content_type: contentType,
+      file_size: input.fileSize,
+    },
+  };
+}
+
+export function artistTaskAttachmentStoragePath(
+  accountId: string,
+  objectId: string,
+  originalName: string
+) {
+  return artistDocumentStoragePath(accountId, objectId, originalName);
+}

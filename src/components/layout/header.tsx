@@ -29,6 +29,7 @@ import { buttonVariants } from '@/components/ui/button';
 
 const pageTitles: Record<string, string> = {
   '/dashboard': 'dashboard',
+  '/tasks': 'tasks',
   '/inbox': 'inbox',
   '/notifications': 'notifications',
   '/contacts': 'contacts',

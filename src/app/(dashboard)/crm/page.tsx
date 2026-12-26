@@ -1,5 +1,5 @@
-import DashboardPage from '../dashboard/page';
+import { CrmDashboard } from './crm-dashboard';
 
 export default function CrmPage() {
-  return <DashboardPage />;
+  return <CrmDashboard />;
 }

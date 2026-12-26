@@ -48,7 +48,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "tasks": "Tasks"
   },
   "Header": {
     "dashboard": "Overview",
@@ -76,7 +77,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "tasks": "Tasks"
   },
   "Projects": {
     "title": "Projects",
@@ -274,7 +276,8 @@
       "release": "Release",
       "travel": "Travel",
       "deadline": "Deadline",
-      "other": "Other"
+      "other": "Other",
+      "interview": "Interview"
     },
     "addEvent": "Add event",
     "readOnly": "Your role can view events but cannot manage them.",
@@ -3703,6 +3706,283 @@
       "schemaUnavailable": "Report data is not available until the workspace migration is applied.",
       "loadFailed": "Failed to load reports.",
       "forbidden": "You do not have permission to view reports."
+    }
+  },
+  "Tasks": {
+    "title": "Tasks",
+    "description": "Create, assign, and track work across your artist projects.",
+    "newTask": "New task",
+    "readOnly": "Your role can view tasks but cannot manage them.",
+    "refresh": "Refresh",
+    "dismiss": "Dismiss",
+    "retry": "Try again",
+    "loading": "Loading tasks",
+    "loadFailed": "Tasks could not be loaded.",
+    "saveFailed": "The task could not be saved.",
+    "updateFailed": "The task could not be updated.",
+    "filters": {
+      "search": "Search",
+      "searchPlaceholder": "Search tasks by title, project, or assignee",
+      "project": "Project",
+      "allProjects": "All projects",
+      "assignee": "Assignee",
+      "allAssignees": "All assignees",
+      "clear": "Clear filters",
+      "archivedProject": "Archived"
+    },
+    "empty": {
+      "title": "No tasks yet",
+      "description": "Create a task to start tracking work.",
+      "overdueTitle": "No overdue tasks",
+      "overdueDescription": "All caught up — no tasks are past due.",
+      "myTitle": "No tasks assigned to you",
+      "myDescription": "Tasks assigned to you will appear here.",
+      "teamTitle": "No team tasks",
+      "teamDescription": "Tasks assigned to your team will appear here.",
+      "filtered": "No tasks match your filters."
+    },
+    "kanban": {
+      "emptyColumn": "No tasks in this column"
+    },
+    "views": {
+      "kanban": "Kanban",
+      "list": "List",
+      "calendar": "Calendar",
+      "my": "My tasks",
+      "team": "Team tasks",
+      "overdue": "Overdue"
+    },
+    "list": {
+      "task": "Task",
+      "project": "Project",
+      "status": "Status",
+      "priority": "Priority",
+      "assignee": "Assignee",
+      "dueDate": "Due date"
+    },
+    "calendar": {
+      "previousMonth": "Previous month",
+      "today": "Today",
+      "nextMonth": "Next month",
+      "unscheduled": "{count, plural, =1 {# unscheduled task} other {# unscheduled tasks}}"
+    },
+    "detail": {
+      "title": "Task details",
+      "description": "View and manage task assignments, comments, attachments, and reviews.",
+      "noDescription": "No description added.",
+      "notFound": "Task not found.",
+      "notSet": "Not set",
+      "createdAt": "Created",
+      "updatedAt": "Updated",
+      "openParentTask": "Open parent task",
+      "editTask": "Edit task",
+      "archiveTask": "Archive task",
+      "confirmArchive": "Archive this task?",
+      "tabs": {
+        "comments": "Comments",
+        "subtasks": "Subtasks",
+        "attachments": "Attachments",
+        "reviews": "Reviews",
+        "activity": "Activity"
+      },
+      "comments": {
+        "empty": "No comments yet.",
+        "inputLabel": "Add a comment",
+        "placeholder": "Write a comment...",
+        "add": "Add comment"
+      },
+      "subtasks": {
+        "empty": "No subtasks yet.",
+        "addTitle": "Add subtask",
+        "titlePlaceholder": "Subtask title",
+        "add": "Add subtask"
+      },
+      "attachments": {
+        "empty": "No attachments yet.",
+        "uploadTitle": "Upload attachment",
+        "limit": "Up to 16 MB. Allowed: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, RTF, TXT, CSV, JPG, JPEG, PNG, WEBP.",
+        "download": "Download",
+        "upload": "Upload",
+        "delete": "Delete {name}",
+        "confirmDelete": "Delete “{name}”?"
+      },
+      "reviews": {
+        "empty": "No reviews yet.",
+        "submitTitle": "Submit for review",
+        "reviewer": "Reviewer",
+        "noReviewer": "No reviewer",
+        "notePlaceholder": "Add a note...",
+        "note": "Note",
+        "submit": "Submit",
+        "decisionTitle": "Review decision",
+        "decisionPlaceholder": "Add a decision note...",
+        "decisionNote": "Decision note",
+        "requestRevision": "Request revision",
+        "approve": "Approve",
+        "requestedBy": "Requested by {name}",
+        "reviewerLabel": "Reviewer: {name}",
+        "decidedBy": "Decided by {name} on {date}"
+      },
+      "activity": {
+        "empty": "No activity yet."
+      }
+    },
+    "form": {
+      "title": "Task name",
+      "taskDescription": "Description",
+      "project": "Project",
+      "chooseProject": "Choose a project",
+      "assignee": "Assignee",
+      "unassigned": "Unassigned",
+      "creator": "Creator",
+      "status": "Status",
+      "priority": "Priority",
+      "estimate": "Estimate (minutes)",
+      "estimatePlaceholder": "e.g. 60",
+      "startDate": "Start date",
+      "dueDate": "Due date",
+      "createTitle": "Create task",
+      "editTitle": "Edit task",
+      "description": "Task details are private to this artist workspace.",
+      "saveChanges": "Save changes",
+      "createTask": "Create task",
+      "projectRequired": "Please select a project."
+    },
+    "status": {
+      "backlog": "Backlog",
+      "todo": "To do",
+      "in_progress": "In progress",
+      "under_review": "Under review",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "priority": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "urgent": "Urgent"
+    },
+    "reviewStatus": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "revision_requested": "Revision requested"
+    },
+    "activity": {
+      "actions": {
+        "created": "created",
+        "updated": "updated",
+        "status_changed": "changed status",
+        "priority_changed": "changed priority",
+        "project_changed": "changed project",
+        "start_date_changed": "changed start date",
+        "due_date_changed": "changed due date",
+        "estimate_changed": "changed estimate",
+        "assigned": "assigned",
+        "reassigned": "reassigned",
+        "unassigned": "unassigned",
+        "commented": "commented",
+        "attachment_added": "added attachment",
+        "attachment_removed": "removed attachment",
+        "submitted_for_review": "submitted for review",
+        "approved": "approved",
+        "revision_requested": "requested revision",
+        "archived": "archived",
+        "restored": "restored"
+      }
+    },
+    "unassignedMember": "Unassigned",
+    "unknownProject": "Unknown project",
+    "openTasks": "Open tasks",
+    "viewAllTasks": "View all tasks",
+    "api": {
+      "loadFailed": "Tasks could not be loaded.",
+      "saveFailed": "The task could not be saved.",
+      "updateFailed": "The task could not be updated.",
+      "notFound": "Task not found.",
+      "schemaUnavailable": "Task data is not available until the workspace database migration is applied.",
+      "projectArchived": "Archived projects cannot be changed.",
+      "invalid_input": "Check the task details and try again.",
+      "body_required": "Enter a comment body.",
+      "title_required": "Enter a task title.",
+      "fileRequired": "Select a file to upload.",
+      "file_too_large": "File is too large. Maximum size is 16 MB.",
+      "unsupported_file": "Unsupported file type."
+    }
+  },
+  "OperationalDashboard": {
+    "title": "Operational Dashboard",
+    "description": "Real-time overview of projects, tasks, sessions, and outreach across your artist workspace.",
+    "live": "Live",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing...",
+    "retry": "Try again",
+    "openTasks": "Open tasks",
+    "loadFailed": "Dashboard could not be loaded.",
+    "loading": "Loading dashboard",
+    "stats": {
+      "activeProjects": "Active projects",
+      "pendingTasks": "Pending tasks",
+      "completedTasks": "Completed tasks",
+      "overdueTasks": "Overdue tasks",
+      "upcomingSessions": "Upcoming sessions",
+      "pendingCorrespondence": "Pending correspondence",
+      "outreachOpportunities": "Outreach opportunities"
+    },
+    "todaySchedule": {
+      "title": "Today's Schedule",
+      "empty": "Nothing scheduled for today.",
+      "taskDeadline": "Task deadline",
+      "scheduleKind": {
+        "meeting": "Meeting",
+        "recording": "Recording",
+        "rehearsal": "Rehearsal",
+        "interview": "Interview",
+        "deadline": "Deadline",
+        "event": "Event"
+      }
+    },
+    "taskOverview": {
+      "title": "Task Overview",
+      "myTasks": "My tasks",
+      "teamTasks": "Team tasks",
+      "urgentTasks": "Urgent tasks",
+      "overdueTasks": "Overdue tasks",
+      "noTasks": "No tasks",
+      "viewAllTasks": "View all tasks"
+    },
+    "activeProjects": {
+      "title": "Active Projects",
+      "empty": "No active projects.",
+      "unassigned": "Unassigned",
+      "noDeadline": "No deadline",
+      "viewAll": "View all projects"
+    },
+    "upcomingFollowUps": {
+      "title": "Upcoming Follow-ups",
+      "empty": "No upcoming follow-ups.",
+      "opportunity": "Opportunity",
+      "noOpportunity": "No opportunity",
+      "lastCommunication": "Last communication",
+      "never": "Never",
+      "nextFollowUp": "Next follow-up",
+      "viewAll": "View all follow-ups"
+    },
+    "recentActivity": {
+      "title": "Recent Activity",
+      "empty": "No recent activity.",
+      "by": "by {name}",
+      "types": {
+        "project": "Project",
+        "task": "Task",
+        "correspondence": "Correspondence",
+        "recording": "Recording",
+        "outreach": "Outreach"
+      }
+    },
+    "api": {
+      "loadFailed": "Dashboard data could not be loaded.",
+      "schemaUnavailable": "Dashboard data is not available until the workspace database migration is applied.",
+      "invalidRange": "Choose a valid date range (up to 48 hours)."
     }
   }
 }

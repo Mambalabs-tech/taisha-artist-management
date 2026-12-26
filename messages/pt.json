@@ -48,7 +48,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "tasks": "Tarefas"
   },
   "Header": {
     "dashboard": "Visão geral",
@@ -76,7 +77,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "tasks": "Tarefas"
   },
   "Projects": {
     "title": "Projetos",
@@ -274,7 +276,8 @@
       "release": "Lançamento",
       "travel": "Viagem",
       "deadline": "Prazo",
-      "other": "Outro"
+      "other": "Outro",
+      "interview": "Entrevista"
     },
     "addEvent": "Adicionar evento",
     "readOnly": "Sua função pode ver eventos, mas não pode gerenciá-los.",
@@ -3703,6 +3706,283 @@
       "schemaUnavailable": "Report data is not available until the workspace migration is applied.",
       "loadFailed": "Failed to load reports.",
       "forbidden": "You do not have permission to view reports."
+    }
+  },
+  "Tasks": {
+    "title": "Tarefas",
+    "description": "Criar, atribuir e acompanhar o trabalho em todos os projetos do seu artista.",
+    "newTask": "Nova tarefa",
+    "readOnly": "Sua função pode visualizar tarefas, mas não gerenciá-las.",
+    "refresh": "Atualizar",
+    "dismiss": "Dispensar",
+    "retry": "Tentar novamente",
+    "loading": "Carregando tarefas",
+    "loadFailed": "As tarefas não puderam ser carregadas.",
+    "saveFailed": "A tarefa não pôde ser salva.",
+    "updateFailed": "A tarefa não pôde ser atualizada.",
+    "filters": {
+      "search": "Pesquisar",
+      "searchPlaceholder": "Pesquisar tarefas por título, projeto ou responsável",
+      "project": "Projeto",
+      "allProjects": "Todos os projetos",
+      "assignee": "Responsável",
+      "allAssignees": "Todos os responsáveis",
+      "clear": "Limpar filtros",
+      "archivedProject": "Arquivado"
+    },
+    "empty": {
+      "title": "Nenhuma tarefa ainda",
+      "description": "Crie uma tarefa para começar a acompanhar o trabalho.",
+      "overdueTitle": "Nenhuma tarefa atrasada",
+      "overdueDescription": "Em dia — nenhuma tarefa está atrasada.",
+      "myTitle": "Nenhuma tarefa atribuída a você",
+      "myDescription": "Tarefas atribuídas a você aparecerão aqui.",
+      "teamTitle": "Nenhuma tarefa da equipe",
+      "teamDescription": "Tarefas atribuídas à sua equipe aparecerão aqui.",
+      "filtered": "Nenhuma tarefa corresponde aos seus filtros."
+    },
+    "kanban": {
+      "emptyColumn": "Nenhuma tarefa nesta coluna"
+    },
+    "views": {
+      "kanban": "Kanban",
+      "list": "Lista",
+      "calendar": "Calendário",
+      "my": "Minhas tarefas",
+      "team": "Tarefas da equipe",
+      "overdue": "Atrasadas"
+    },
+    "list": {
+      "task": "Tarefa",
+      "project": "Projeto",
+      "status": "Status",
+      "priority": "Prioridade",
+      "assignee": "Responsável",
+      "dueDate": "Data de vencimento"
+    },
+    "calendar": {
+      "previousMonth": "Mês anterior",
+      "today": "Hoje",
+      "nextMonth": "Próximo mês",
+      "unscheduled": "{count, plural, =1 {# tarefa não agendada} other {# tarefas não agendadas}}"
+    },
+    "detail": {
+      "title": "Detalhes da tarefa",
+      "description": "Visualizar e gerenciar atribuições, comentários, anexos e revisões da tarefa.",
+      "noDescription": "Nenhuma descrição adicionada.",
+      "notFound": "Tarefa não encontrada.",
+      "notSet": "Não definido",
+      "createdAt": "Criado",
+      "updatedAt": "Atualizado",
+      "openParentTask": "Abrir tarefa pai",
+      "editTask": "Editar tarefa",
+      "archiveTask": "Arquivar tarefa",
+      "confirmArchive": "Arquivar esta tarefa?",
+      "tabs": {
+        "comments": "Comentários",
+        "subtasks": "Subtarefas",
+        "attachments": "Anexos",
+        "reviews": "Revisões",
+        "activity": "Atividade"
+      },
+      "comments": {
+        "empty": "Nenhum comentário ainda.",
+        "inputLabel": "Adicionar um comentário",
+        "placeholder": "Escrever um comentário...",
+        "add": "Adicionar comentário"
+      },
+      "subtasks": {
+        "empty": "Nenhuma subtarefa ainda.",
+        "addTitle": "Adicionar subtarefa",
+        "titlePlaceholder": "Título da subtarefa",
+        "add": "Adicionar subtarefa"
+      },
+      "attachments": {
+        "empty": "Nenhum anexo ainda.",
+        "uploadTitle": "Enviar anexo",
+        "limit": "Até 16 MB. Permitido: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, RTF, TXT, CSV, JPG, JPEG, PNG, WEBP.",
+        "download": "Baixar",
+        "upload": "Enviar",
+        "delete": "Excluir {name}",
+        "confirmDelete": "Excluir “{name}”?"
+      },
+      "reviews": {
+        "empty": "Nenhuma revisão ainda.",
+        "submitTitle": "Enviar para revisão",
+        "reviewer": "Revisor",
+        "noReviewer": "Nenhum revisor",
+        "notePlaceholder": "Adicionar uma nota...",
+        "note": "Nota",
+        "submit": "Enviar",
+        "decisionTitle": "Decisão da revisão",
+        "decisionPlaceholder": "Adicionar uma nota de decisão...",
+        "decisionNote": "Nota de decisão",
+        "requestRevision": "Solicitar revisão",
+        "approve": "Aprovar",
+        "requestedBy": "Solicitado por {name}",
+        "reviewerLabel": "Revisor: {name}",
+        "decidedBy": "Decidido por {name} em {date}"
+      },
+      "activity": {
+        "empty": "Nenhuma atividade ainda."
+      }
+    },
+    "form": {
+      "title": "Nome da tarefa",
+      "taskDescription": "Descrição",
+      "project": "Projeto",
+      "chooseProject": "Escolher um projeto",
+      "assignee": "Responsável",
+      "unassigned": "Não atribuído",
+      "creator": "Criador",
+      "status": "Status",
+      "priority": "Prioridade",
+      "estimate": "Estimativa (minutos)",
+      "estimatePlaceholder": "ex. 60",
+      "startDate": "Data de início",
+      "dueDate": "Data de vencimento",
+      "createTitle": "Criar tarefa",
+      "editTitle": "Editar tarefa",
+      "description": "Os detalhes da tarefa são privados neste workspace do artista.",
+      "saveChanges": "Salvar alterações",
+      "createTask": "Criar tarefa",
+      "projectRequired": "Selecione um projeto."
+    },
+    "status": {
+      "backlog": "Pendente",
+      "todo": "A fazer",
+      "in_progress": "Em andamento",
+      "under_review": "Em revisão",
+      "completed": "Concluído",
+      "cancelled": "Cancelado"
+    },
+    "priority": {
+      "low": "Baixa",
+      "medium": "Média",
+      "high": "Alta",
+      "urgent": "Urgente"
+    },
+    "reviewStatus": {
+      "pending": "Pendente",
+      "approved": "Aprovado",
+      "revision_requested": "Revisão solicitada"
+    },
+    "activity": {
+      "actions": {
+        "created": "criado",
+        "updated": "atualizado",
+        "status_changed": "alterou o status",
+        "priority_changed": "alterou a prioridade",
+        "project_changed": "alterou o projeto",
+        "start_date_changed": "alterou a data de início",
+        "due_date_changed": "alterou a data de vencimento",
+        "estimate_changed": "alterou a estimativa",
+        "assigned": "atribuído",
+        "reassigned": "reatribuído",
+        "unassigned": "não atribuído",
+        "commented": "comentou",
+        "attachment_added": "adicionou anexo",
+        "attachment_removed": "removeu anexo",
+        "submitted_for_review": "enviado para revisão",
+        "approved": "aprovado",
+        "revision_requested": "solicitou revisão",
+        "archived": "arquivado",
+        "restored": "restaurado"
+      }
+    },
+    "unassignedMember": "Não atribuído",
+    "unknownProject": "Projeto desconhecido",
+    "openTasks": "Tarefas abertas",
+    "viewAllTasks": "Ver todas as tarefas",
+    "api": {
+      "loadFailed": "As tarefas não puderam ser carregadas.",
+      "saveFailed": "A tarefa não pôde ser salva.",
+      "updateFailed": "A tarefa não pôde ser atualizada.",
+      "notFound": "Tarefa não encontrada.",
+      "schemaUnavailable": "Os dados da tarefa não estão disponíveis até que a migração do banco de dados do workspace seja aplicada.",
+      "projectArchived": "Projetos arquivados não podem ser alterados.",
+      "invalid_input": "Verifique os detalhes da tarefa e tente novamente.",
+      "body_required": "Insira um corpo de comentário.",
+      "title_required": "Insira um título de tarefa.",
+      "fileRequired": "Selecione um arquivo para upload.",
+      "file_too_large": "O arquivo é muito grande. Tamanho máximo é 16 MB.",
+      "unsupported_file": "Tipo de arquivo não suportado."
+    }
+  },
+  "OperationalDashboard": {
+    "title": "Painel Operacional",
+    "description": "Visão em tempo real de projetos, tarefas, sessões e alcance em todo o seu workspace do artista.",
+    "live": "Ao vivo",
+    "refresh": "Atualizar",
+    "refreshing": "Atualizando...",
+    "retry": "Tentar novamente",
+    "openTasks": "Tarefas abertas",
+    "loadFailed": "O painel não pôde ser carregado.",
+    "loading": "Carregando painel",
+    "stats": {
+      "activeProjects": "Projetos ativos",
+      "pendingTasks": "Tarefas pendentes",
+      "completedTasks": "Tarefas concluídas",
+      "overdueTasks": "Tarefas atrasadas",
+      "upcomingSessions": "Sessões futuras",
+      "pendingCorrespondence": "Correspondência pendente",
+      "outreachOpportunities": "Oportunidades de alcance"
+    },
+    "todaySchedule": {
+      "title": "Agenda de Hoje",
+      "empty": "Nada agendado para hoje.",
+      "taskDeadline": "Prazo da tarefa",
+      "scheduleKind": {
+        "meeting": "Reunião",
+        "recording": "Gravação",
+        "rehearsal": "Ensaio",
+        "interview": "Entrevista",
+        "deadline": "Prazo",
+        "event": "Evento"
+      }
+    },
+    "taskOverview": {
+      "title": "Visão Geral das Tarefas",
+      "myTasks": "Minhas tarefas",
+      "teamTasks": "Tarefas da equipe",
+      "urgentTasks": "Tarefas urgentes",
+      "overdueTasks": "Tarefas atrasadas",
+      "noTasks": "Sem tarefas",
+      "viewAllTasks": "Ver todas as tarefas"
+    },
+    "activeProjects": {
+      "title": "Projetos Ativos",
+      "empty": "Nenhum projeto ativo.",
+      "unassigned": "Não atribuído",
+      "noDeadline": "Sem prazo",
+      "viewAll": "Ver todos os projetos"
+    },
+    "upcomingFollowUps": {
+      "title": "Próximos Seguimentos",
+      "empty": "Nenhum seguimento futuro.",
+      "opportunity": "Oportunidade",
+      "noOpportunity": "Sem oportunidade",
+      "lastCommunication": "Última comunicação",
+      "never": "Nunca",
+      "nextFollowUp": "Próximo seguimento",
+      "viewAll": "Ver todos os seguimentos"
+    },
+    "recentActivity": {
+      "title": "Atividade Recente",
+      "empty": "Nenhuma atividade recente.",
+      "by": "por {name}",
+      "types": {
+        "project": "Projeto",
+        "task": "Tarefa",
+        "correspondence": "Correspondência",
+        "recording": "Gravação",
+        "outreach": "Alcance"
+      }
+    },
+    "api": {
+      "loadFailed": "Os dados do painel não puderam ser carregados.",
+      "schemaUnavailable": "Os dados do painel não estão disponíveis até que a migração do banco de dados do workspace seja aplicada.",
+      "invalidRange": "Escolha um intervalo de datas válido (até 48 horas)."
     }
   }
 }

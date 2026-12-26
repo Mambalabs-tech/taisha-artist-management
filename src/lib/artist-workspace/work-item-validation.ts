@@ -32,13 +32,38 @@ export interface TaskInput {
   description?: string | null;
   status?: TaskStatus;
   priority?: TaskPriority;
+  project_id?: string | null;
   milestone_id?: string | null;
+  parent_task_id?: string | null;
+  assignee_user_id?: string | null;
+  start_at?: string | null;
   due_at?: string | null;
+  estimate_minutes?: number | null;
+}
+
+export interface TaskCommentInput {
+  body: string;
+}
+
+export const TASK_REVIEW_ACTIONS = ['submit', 'approve', 'request_revision'] as const;
+export type TaskReviewAction = (typeof TASK_REVIEW_ACTIONS)[number];
+
+export interface TaskReviewInput {
+  action: TaskReviewAction;
+  reviewer_user_id?: string | null;
+  note?: string | null;
 }
 
 type ParseResult<T> =
   | { ok: true; value: T }
-  | { ok: false; error: 'invalid_input' | 'title_required' | 'no_fields' };
+  | {
+      ok: false;
+      error:
+        | 'invalid_input'
+        | 'title_required'
+        | 'no_fields'
+        | 'body_required';
+    };
 
 export const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -143,8 +168,13 @@ export function parseTaskInput(
     'description',
     'status',
     'priority',
+    'project_id',
     'milestone_id',
+    'parent_task_id',
+    'assignee_user_id',
+    'start_at',
     'due_at',
+    'estimate_minutes',
   ]);
   if (Object.keys(value).some((key) => !allowed.has(key))) {
     return { ok: false, error: 'invalid_input' };
@@ -170,28 +200,105 @@ export function parseTaskInput(
     if (!priority) return { ok: false, error: 'invalid_input' };
     result.priority = priority;
   }
-  if ('milestone_id' in value) {
-    const milestoneId = value.milestone_id;
+  for (const field of [
+    'project_id',
+    'milestone_id',
+    'parent_task_id',
+    'assignee_user_id',
+  ] as const) {
+    if (!(field in value)) continue;
+    const candidate = value[field];
     if (
-      milestoneId !== null &&
-      (typeof milestoneId !== 'string' || !UUID_PATTERN.test(milestoneId))
+      candidate !== null &&
+      (typeof candidate !== 'string' || !UUID_PATTERN.test(candidate))
     ) {
       return { ok: false, error: 'invalid_input' };
     }
-    result.milestone_id = milestoneId;
+    result[field] = candidate;
   }
-  if ('due_at' in value) {
-    const dueAt = value.due_at;
+  for (const field of ['start_at', 'due_at'] as const) {
+    if (!(field in value)) continue;
+    const candidate = value[field];
     if (
-      dueAt !== null &&
-      (typeof dueAt !== 'string' || !Number.isFinite(Date.parse(dueAt)))
+      candidate !== null &&
+      (typeof candidate !== 'string' || !Number.isFinite(Date.parse(candidate)))
     ) {
       return { ok: false, error: 'invalid_input' };
     }
-    result.due_at = dueAt;
+    result[field] = candidate;
+  }
+  if ('estimate_minutes' in value) {
+    const estimate = value.estimate_minutes;
+    if (
+      estimate !== null &&
+      (typeof estimate !== 'number' ||
+        !Number.isSafeInteger(estimate) ||
+        estimate <= 0)
+    ) {
+      return { ok: false, error: 'invalid_input' };
+    }
+    result.estimate_minutes = estimate;
+  }
+  if (
+    result.start_at &&
+    result.due_at &&
+    Date.parse(result.due_at) < Date.parse(result.start_at)
+  ) {
+    return { ok: false, error: 'invalid_input' };
   }
   if (Object.keys(result).length === 0) {
     return { ok: false, error: 'no_fields' };
+  }
+  return { ok: true, value: result };
+}
+
+export function parseTaskCommentInput(
+  value: unknown
+): ParseResult<TaskCommentInput> {
+  if (!isRecord(value)) return { ok: false, error: 'invalid_input' };
+  const keys = Object.keys(value);
+  if (keys.some((key) => key !== 'body')) {
+    return { ok: false, error: 'invalid_input' };
+  }
+  if (typeof value.body !== 'string') {
+    return { ok: false, error: 'body_required' };
+  }
+  const body = value.body.trim();
+  if (!body) return { ok: false, error: 'body_required' };
+  if (body.length > 5000) return { ok: false, error: 'invalid_input' };
+  return { ok: true, value: { body } };
+}
+
+export function parseTaskReviewInput(
+  value: unknown
+): ParseResult<TaskReviewInput> {
+  if (!isRecord(value)) return { ok: false, error: 'invalid_input' };
+  const allowed = new Set(['action', 'reviewer_user_id', 'note']);
+  if (Object.keys(value).some((key) => !allowed.has(key))) {
+    return { ok: false, error: 'invalid_input' };
+  }
+  const action = TASK_REVIEW_ACTIONS.find(
+    (candidate) => candidate === value.action
+  );
+  if (!action) return { ok: false, error: 'invalid_input' };
+
+  const result: TaskReviewInput = { action };
+  if ('reviewer_user_id' in value) {
+    const reviewer = value.reviewer_user_id;
+    if (
+      reviewer !== null &&
+      (typeof reviewer !== 'string' || !UUID_PATTERN.test(reviewer))
+    ) {
+      return { ok: false, error: 'invalid_input' };
+    }
+    result.reviewer_user_id = reviewer;
+  }
+  if ('note' in value) {
+    const note = value.note;
+    if (note !== null && (typeof note !== 'string' || note.length > 3000)) {
+      return { ok: false, error: 'invalid_input' };
+    }
+    result.note = typeof note === 'string' ? note.trim() || null : null;
   }
   return { ok: true, value: result };
 }

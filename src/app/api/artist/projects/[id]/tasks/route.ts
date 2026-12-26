@@ -16,6 +16,10 @@ import {
   getProjectInAccount,
   projectResourceFailure,
 } from '@/lib/artist-workspace/project-resource';
+import {
+  logTaskActivities,
+  validateTaskReferences,
+} from '@/lib/artist-workspace/task-resource';
 import { getT } from '@/lib/i18n/translate';
 
 const t = getT('Projects.api');
@@ -98,27 +102,37 @@ export async function POST(request: Request, { params }: RouteContext) {
         { status: 409 }
       );
     }
-    if (parsed.value.milestone_id) {
-      const { data: milestone, error } = await context.supabase
-        .from('artist_milestones')
-        .select('id')
-        .eq('account_id', context.accountId)
-        .eq('project_id', id)
-        .eq('id', parsed.value.milestone_id)
-        .maybeSingle();
-      if (error) {
+    const references = await validateTaskReferences(
+      context.supabase,
+      context.accountId,
+      {
+        projectId: id,
+        milestoneId: parsed.value.milestone_id,
+        parentTaskId: parsed.value.parent_task_id,
+        assigneeUserId: parsed.value.assignee_user_id,
+      }
+    );
+    if (!references.ok) {
+      if (references.kind === 'db_error') {
         return projectResourceFailure(
-          error,
-          'validate task milestone failed',
+          references.error,
+          references.context,
           t('saveFailed')
         );
       }
-      if (!milestone) {
+      if (references.code === 'project_not_found') {
+        return NextResponse.json({ error: t('notFound') }, { status: 404 });
+      }
+      if (references.code === 'project_archived') {
         return NextResponse.json(
-          { error: t('invalid_input') },
-          { status: 400 }
+          { error: t('projectArchived') },
+          { status: 409 }
         );
       }
+      return NextResponse.json(
+        { error: t('invalid_input') },
+        { status: 400 }
+      );
     }
 
     const { data, error } = await context.supabase
@@ -140,6 +154,23 @@ export async function POST(request: Request, { params }: RouteContext) {
         t('saveFailed')
       );
     }
+    await logTaskActivities(context.supabase, {
+      accountId: context.accountId,
+      taskId: data.id,
+      actorUserId: context.userId,
+      entries: [
+        { action: 'created', field: 'title', new_value: data.title },
+        ...(data.assignee_user_id
+          ? [
+              {
+                action: 'assigned',
+                field: 'assignee_user_id',
+                new_value: data.assignee_user_id,
+              },
+            ]
+          : []),
+      ],
+    });
     return NextResponse.json({ task: data }, { status: 201 });
   } catch (error) {
     return toErrorResponse(error);
