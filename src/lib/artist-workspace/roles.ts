@@ -94,3 +94,17 @@ export function canReviewArtistRecordings(role: ArtistWorkspaceRole) {
 export function canViewArtistDocuments(role: ArtistWorkspaceRole) {
   return role === 'manager' || role === 'assistant' || role === 'artist';
 }
+
+export function canViewShopProducts(role: ArtistWorkspaceRole) {
+  return (
+    role === 'manager' ||
+    role === 'assistant' ||
+    role === 'artist' ||
+    role === 'producer' ||
+    role === 'recording_engineer'
+  );
+}
+
+export function canManageShopProducts(role: ArtistWorkspaceRole) {
+  return role === 'manager' || role === 'assistant';
+}

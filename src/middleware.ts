@@ -11,6 +11,7 @@ const protectedPaths = [
   '/calendar',
   '/outreach',
   '/recordings',
+  '/products',
   '/files',
   '/pipelines',
   '/broadcasts',
