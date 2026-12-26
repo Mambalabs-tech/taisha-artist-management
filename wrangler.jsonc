@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "taisha-artist-management",
+  "main": ".open-next/worker.js",
+  "workers_dev": true,
+  "preview_urls": false,
+  "compatibility_date": "2026-12-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "taisha-artist-management"
+    }
+  ],
+  // Keep dashboard-configured variables and secrets on `wrangler deploy`.
+  "keep_vars": true,
+  "observability": {
+    "enabled": true
+  },
+  "upload_source_maps": true
+}
