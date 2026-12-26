@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
 import { publicSlackConnection, loadAccountSlackConnection } from '@/lib/slack/connections'
+import { slackOAuthConfigured } from '@/lib/slack/oauth'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -23,12 +24,16 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: t('slack.accountMismatch') }, { status: 403 })
     }
 
+    const oauthConfigured = slackOAuthConfigured()
     const connection = await loadAccountSlackConnection(supabase, accountId)
     if (!connection) {
-      return NextResponse.json({ connection: null })
+      return NextResponse.json({ connection: null, oauthConfigured })
     }
 
-    return NextResponse.json({ connection: publicSlackConnection(connection) })
+    return NextResponse.json({
+      connection: publicSlackConnection(connection),
+      oauthConfigured,
+    })
   } catch (err) {
     return toErrorResponse(err)
   }

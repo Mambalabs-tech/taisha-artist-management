@@ -2876,6 +2876,8 @@
       "notConnectedDesc": "Connect a Slack workspace to post task, recording, and calendar reminders to channels, and let teammates ask the assistant questions from Slack.",
       "configureFirst": "Connect Slack first",
       "configureFirstDesc": "Install the Taisha app in your Slack workspace, then map channels to notification categories before notifications can be sent.",
+      "oauthNotConfiguredTitle": "Slack 연결이 구성되지 않았습니다",
+      "oauthNotConfiguredDesc": "서버에 Slack OAuth 자격 증명이 없습니다. 연결하기 전에 관리자에게 SLACK_CLIENT_ID, SLACK_CLIENT_SECRET, SLACK_SIGNING_SECRET 및 리디렉션 URL 설정을 요청하세요.",
       "connectToSlack": "Connect to Slack",
       "connecting": "Connecting…",
       "connectStarted": "Redirecting to Slack…",

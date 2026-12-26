@@ -56,6 +56,7 @@ export function SlackConfig() {
   const [connecting, setConnecting] = useState(false);
   const [status, setStatus] = useState<SlackConnectionStatus>('unknown');
   const [connection, setConnection] = useState<SlackConnection | null>(null);
+  const [oauthConfigured, setOauthConfigured] = useState<boolean | null>(null);
   const [mappings, setMappings] = useState<SlackChannelMapping[]>([]);
   const [deliveries, setDeliveries] = useState<DeliveryRow[]>([]);
 
@@ -74,6 +75,9 @@ export function SlackConfig() {
         delRes.json(),
       ]);
 
+      setOauthConfigured(
+        typeof connData.oauthConfigured === 'boolean' ? connData.oauthConfigured : null
+      );
       if (connRes.ok && connData.connection) {
         setConnection(connData.connection);
         setStatus(connData.connection.status === 'connected' ? 'connected' : 'disconnected');
@@ -98,7 +102,7 @@ export function SlackConfig() {
   }, [authLoading, profileLoading, user, user?.id, accountId, fetchConnection]);
 
   async function handleConnect() {
-    if (!canEditSettings) return;
+    if (!canEditSettings || oauthConfigured === false) return;
     try {
       setConnecting(true);
       const res = await fetch('/api/slack/connect', {
@@ -269,16 +273,26 @@ export function SlackConfig() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Alert className="bg-amber-950/40 border-amber-600/40">
-              <AlertTitle className="text-amber-200">{t("configureFirst")}</AlertTitle>
-              <AlertDescription className="text-amber-100/80 text-sm mt-1">
-                {t("configureFirstDesc")}
-              </AlertDescription>
-            </Alert>
+            {oauthConfigured === false ? (
+              <Alert className="bg-amber-950/40 border-amber-600/40">
+                <AlertTitle className="text-amber-200">{t("oauthNotConfiguredTitle")}</AlertTitle>
+                <AlertDescription className="text-amber-100/80 text-sm mt-1">
+                  {t("oauthNotConfiguredDesc")}
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <Alert className="bg-amber-950/40 border-amber-600/40">
+                <AlertTitle className="text-amber-200">{t("configureFirst")}</AlertTitle>
+                <AlertDescription className="text-amber-100/80 text-sm mt-1">
+                  {t("configureFirstDesc")}
+                </AlertDescription>
+              </Alert>
+            )}
             <div className="mt-6 flex gap-3">
               <Button
                 onClick={handleConnect}
-                disabled={connecting || !canManage}
+                disabled={connecting || !canManage || oauthConfigured === false}
+                title={oauthConfigured === false ? t("oauthNotConfiguredTitle") : undefined}
                 className="bg-primary hover:bg-primary/90 text-primary-foreground"
               >
                 {connecting ? (

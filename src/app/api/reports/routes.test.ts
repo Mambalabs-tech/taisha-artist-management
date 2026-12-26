@@ -31,7 +31,7 @@ vi.mock('@/lib/artist-workspace/roles', () => ({
   canManageArtistTasks: vi.fn(() => true),
 }));
 
-import { GET } from './route';
+import { GET } from './overview/route';
 
 const context = {
   supabase: { from: mocks.from },
