@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { toast } from 'sonner';
 import {
   Plus,
@@ -12,6 +13,7 @@ import {
   Pencil,
   RotateCcw,
   Upload,
+  Sparkles,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import {
@@ -165,6 +167,16 @@ export function TemplateManager() {
   const [uploadingHeader, setUploadingHeader] = useState(false);
   const headerFileRef = useRef<HTMLInputElement>(null);
 
+  // "Create with AI": the assistant drafts a complete template from a
+  // short brief, then we load it into the normal editor dialog so the
+  // user can review/edit before anything is saved or submitted.
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [aiCategory, setAiCategory] = useState<'auto' | 'Marketing' | 'Utility'>('auto');
+  const [aiLanguage, setAiLanguage] = useState('en_US');
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [aiError, setAiError] = useState<{ message: string; code?: string } | null>(null);
+
   // Body variable indices — `[1, 2, 3]` for "{{1}} {{2}} {{3}}". We
   // re-run the extractor on every render to keep the sample-value rows
   // in sync with what the user typed.
@@ -263,6 +275,82 @@ export function TemplateManager() {
     setEditingId(null);
     setForm(emptyForm);
     setDialogOpen(true);
+  }
+
+  function openAiCreate() {
+    setAiPrompt('');
+    setAiCategory('auto');
+    setAiLanguage('en_US');
+    setAiError(null);
+    setAiOpen(true);
+  }
+
+  async function handleAiGenerate() {
+    const prompt = aiPrompt.trim();
+    if (!prompt) {
+      setAiError({ message: t('aiPromptRequired') });
+      return;
+    }
+    try {
+      setAiGenerating(true);
+      setAiError(null);
+      const res = await fetch('/api/whatsapp/templates/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt,
+          category: aiCategory === 'auto' ? undefined : aiCategory,
+          language: aiLanguage.trim() || 'en_US',
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.template) {
+        const message =
+          (typeof data?.error === 'string' && data.error) || t('aiGenerateFailed');
+        setAiError({
+          message,
+          code: typeof data?.code === 'string' ? data.code : undefined,
+        });
+        return;
+      }
+      const generated = data.template as {
+        name: string;
+        category: MessageTemplate['category'];
+        language: string;
+        header_format: HeaderFormat;
+        header_content: string;
+        header_sample: string;
+        body_text: string;
+        body_samples: string[];
+        footer_text: string;
+        buttons: TemplateButton[];
+      };
+      setEditingId(null);
+      setForm({
+        name: generated.name ?? '',
+        category: generated.category ?? 'Utility',
+        language: generated.language || aiLanguage.trim() || 'en_US',
+        header_format: generated.header_format === 'text' ? 'text' : 'none',
+        header_content: generated.header_content ?? '',
+        header_media_url: '',
+        header_sample: generated.header_sample ?? '',
+        body_text: generated.body_text ?? '',
+        body_samples: Array.isArray(generated.body_samples)
+          ? generated.body_samples
+          : [],
+        footer_text: generated.footer_text ?? '',
+        buttons: Array.isArray(generated.buttons) ? generated.buttons : [],
+      });
+      setAiOpen(false);
+      setAiPrompt('');
+      setDialogOpen(true);
+      toast.success(t('aiDraftReady'));
+    } catch (err) {
+      console.error('AI template generation error:', err);
+      setAiError({ message: t('aiGenerateFailed') });
+    } finally {
+      setAiGenerating(false);
+    }
   }
 
   async function handleSubmit() {
@@ -525,7 +613,15 @@ export function TemplateManager() {
         title={t('title')}
         description={t('description')}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={openAiCreate}
+              title={t('createWithAiHint')}
+            >
+              <Sparkles className="size-4" />
+              {t('createWithAi')}
+            </Button>
             <Button
               variant="outline"
               onClick={handleSyncFromMeta}
@@ -1119,6 +1215,151 @@ export function TemplateManager() {
                 t('saveResubmit')
               ) : (
                 t('submitApproval')
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* AI template writer. Generates a draft only; the user still
+          reviews it in the normal editor before submitting to Meta. */}
+      <Dialog
+        open={aiOpen}
+        onOpenChange={(open) => {
+          if (aiGenerating) return;
+          setAiOpen(open);
+          if (!open) setAiError(null);
+        }}
+      >
+        <DialogContent className="bg-popover border-border sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-popover-foreground flex items-center gap-2">
+              <Sparkles className="size-4 text-primary" />
+              {t('aiDialogTitle')}
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              {t('aiDialogDesc')}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label className="text-muted-foreground">{t('aiPromptLabel')}</Label>
+              <Textarea
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+                placeholder={t('aiPromptPlaceholder')}
+                rows={4}
+                maxLength={2000}
+                disabled={aiGenerating}
+                className="bg-muted border-border text-foreground placeholder:text-muted-foreground resize-none"
+              />
+              <p className="text-[11px] text-muted-foreground">
+                {t('aiPromptHint')}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-muted-foreground">{t('aiCategory')}</Label>
+                <Select
+                  value={aiCategory}
+                  onValueChange={(val) => {
+                    if (!val) return;
+                    setAiCategory(val as 'auto' | 'Marketing' | 'Utility');
+                  }}
+                  disabled={aiGenerating}
+                >
+                  <SelectTrigger className="w-full bg-muted border-border text-foreground">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-popover border-border">
+                    <SelectItem
+                      value="auto"
+                      className="text-popover-foreground focus:bg-muted focus:text-popover-foreground"
+                    >
+                      {t('aiCategoryAuto')}
+                    </SelectItem>
+                    <SelectItem
+                      value="Marketing"
+                      className="text-popover-foreground focus:bg-muted focus:text-popover-foreground"
+                    >
+                      {categoryLabel('Marketing')}
+                    </SelectItem>
+                    <SelectItem
+                      value="Utility"
+                      className="text-popover-foreground focus:bg-muted focus:text-popover-foreground"
+                    >
+                      {categoryLabel('Utility')}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-muted-foreground">{t('aiLanguage')}</Label>
+                <Input
+                  list="template-ai-language-codes"
+                  value={aiLanguage}
+                  onChange={(e) => setAiLanguage(e.target.value)}
+                  disabled={aiGenerating}
+                  placeholder="en_US"
+                  className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                />
+                <datalist id="template-ai-language-codes">
+                  {COMMON_LANGUAGE_CODES.map((code) => (
+                    <option key={code} value={code} />
+                  ))}
+                </datalist>
+                <p className="text-[11px] text-muted-foreground">
+                  {t('aiLanguageHint')}
+                </p>
+              </div>
+            </div>
+
+            {aiError && (
+              <div className="flex items-start gap-2 rounded border border-red-900/40 bg-red-950/20 px-3 py-2 text-xs text-red-400">
+                <AlertCircle className="size-4 mt-0.5 shrink-0" />
+                <div className="space-y-1">
+                  <p>{aiError.message}</p>
+                  {aiError.code === 'ai_not_configured' && (
+                    <Link
+                      href="/agents"
+                      className="inline-block underline underline-offset-2 hover:text-red-300"
+                      onClick={() => setAiOpen(false)}
+                    >
+                      {t('aiOpenSettings')}
+                    </Link>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter className="bg-popover border-border">
+            <Button
+              variant="outline"
+              onClick={() => setAiOpen(false)}
+              disabled={aiGenerating}
+              className="border-border text-muted-foreground hover:bg-muted"
+            >
+              {t('cancel')}
+            </Button>
+            <Button
+              onClick={handleAiGenerate}
+              disabled={aiGenerating || !aiPrompt.trim()}
+              className="bg-primary hover:bg-primary/90 text-primary-foreground"
+            >
+              {aiGenerating ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  {t('aiGenerating')}
+                </>
+              ) : (
+                <>
+                  <Sparkles className="size-4" />
+                  {t('aiGenerate')}
+                </>
               )}
             </Button>
           </DialogFooter>
