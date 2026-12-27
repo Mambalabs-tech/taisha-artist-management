@@ -66,7 +66,7 @@
     "lucide-react": "^1.77.0",
     "motion": "^15.0.3",
     "next": "16.4.6",
-    "next-intl": "^4.14.9",
+    "next-intl": "^4.17.5",
     "opus-recorder": "^8.0.5",
     "react": "19.2.4",
     "react-dom": "19.2.4",
