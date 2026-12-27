@@ -837,6 +837,14 @@
         "templatesOk": "Nenhum rejeitado",
         "none": "—"
       },
+      "tasks": {
+        "title": "Status da Tarefa",
+        "description": "Desglose da conclusão de tarefas",
+        "completed": "Concluídas",
+        "pending": "Pendentes",
+        "overdue": "Atrasadas",
+        "legendTitle": "Status da Tarefa"
+      },
       "setup": {
         "title": "Configure sua conta",
         "progress": "{done} de {total} concluídos",
@@ -875,6 +883,10 @@
         "hoursOnly": "{value} h",
         "days": "{value} d {remainder} h",
         "daysOnly": "{value} d"
+      },
+      "activity": {
+        "title": "Tendência de Atividade",
+        "description": "Mensagens e tarefas nos últimos 7 dias"
       }
     }
   },
@@ -2643,7 +2655,16 @@
       "twilioAuthTokenPlaceholder": "Informe seu auth token",
       "twilioFromNumberPlaceholder": "ex.: +14155550123",
       "twilioMessagingServiceSidPlaceholder": "ex.: MGxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (opcional)",
-      "twilioCredentialsRequired": "Account SID, Auth Token e From Number são obrigatórios"
+      "twilioCredentialsRequired": "Account SID, Auth Token e From Number são obrigatórios",
+      "twilioSetupTitle": "Configuração do Twilio",
+      "twilioSetupDesc": "Siga estas etapas para conectar sua conta do Twilio WhatsApp.",
+      "twilioStep1": "Crie ou acesse sua conta do Twilio.",
+      "twilioStep2": "Configure seu remetente do WhatsApp habilitado.",
+      "twilioStep3": "Copie seu Account SID.",
+      "twilioStep4": "Copie seu Auth Token.",
+      "twilioStep5": "Configure seu webhook e teste a conexão.",
+      "twilioFromNumberHint": "Informe seu número de remetente do WhatsApp habilitado no Twilio.",
+      "twilioMessagingServiceSidHint": "Opcionalmente informe seu SID do Serviço de Mensagens do Twilio."
     },
     "sections": {
       "overview": "Visão geral",

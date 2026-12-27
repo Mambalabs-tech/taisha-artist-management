@@ -837,6 +837,14 @@
         "templatesOk": "거부된 템플릿 없음",
         "none": "—"
       },
+      "tasks": {
+        "title": "작업 상태",
+        "description": "작업 완료 현황",
+        "completed": "완료됨",
+        "pending": "보류 중",
+        "overdue": "연체됨",
+        "legendTitle": "작업 상태"
+      },
       "setup": {
         "title": "시작하기",
         "progress": "{total}단계 중 {done}단계 완료",
@@ -875,6 +883,10 @@
         "hoursOnly": "{value}시간",
         "days": "{value}일 {remainder}시간",
         "daysOnly": "{value}일"
+      },
+      "activity": {
+        "title": "활동 추이",
+        "description": "지난 7일간의 메시지와 작업"
       }
     }
   },
@@ -2643,7 +2655,16 @@
       "twilioAuthTokenPlaceholder": "인증 토큰을 입력하세요",
       "twilioFromNumberPlaceholder": "예: +14155550123",
       "twilioMessagingServiceSidPlaceholder": "예: MGxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (선택 사항)",
-      "twilioCredentialsRequired": "Account SID, Auth Token, From Number가 필요합니다"
+      "twilioCredentialsRequired": "Account SID, Auth Token, From Number가 필요합니다",
+      "twilioSetupTitle": "Twilio 설정",
+      "twilioSetupDesc": "Twilio WhatsApp 계정을 연결하려면 다음 단계를 따르세요.",
+      "twilioStep1": "Twilio 계정을 생성하거나 액세스하세요.",
+      "twilioStep2": "WhatsApp 지원 발신자를 구성하세요.",
+      "twilioStep3": "Account SID를 복사하세요.",
+      "twilioStep4": "Auth Token을 복사하세요.",
+      "twilioStep5": "웹훅을 구성하고 연결을 테스트하세요.",
+      "twilioFromNumberHint": "WhatsApp 지원 Twilio 발신번호를 입력하세요.",
+      "twilioMessagingServiceSidHint": "선택 사항으로 Twilio Messaging Service SID를 입력하세요."
     },
     "sections": {
       "overview": "개요",

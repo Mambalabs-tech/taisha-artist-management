@@ -837,6 +837,14 @@
         "templatesOk": "None rejected",
         "none": "—"
       },
+      "tasks": {
+        "title": "Task Status",
+        "description": "Task completion breakdown",
+        "completed": "Completed",
+        "pending": "Pending",
+        "overdue": "Overdue",
+        "legendTitle": "Task Status"
+      },
       "setup": {
         "title": "Get set up",
         "progress": "{done} of {total} done",
@@ -875,6 +883,10 @@
         "hoursOnly": "{value} h",
         "days": "{value} d {remainder} h",
         "daysOnly": "{value} d"
+      },
+      "activity": {
+        "title": "Activity Trend",
+        "description": "Messages and tasks over the last 7 days"
       }
     }
   },
@@ -2643,7 +2655,16 @@
       "twilioAuthTokenPlaceholder": "Enter your auth token",
       "twilioFromNumberPlaceholder": "e.g. +14155550123",
       "twilioMessagingServiceSidPlaceholder": "e.g. MGxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (optional)",
-      "twilioCredentialsRequired": "Account SID, Auth Token, and From Number are required"
+      "twilioCredentialsRequired": "Account SID, Auth Token, and From Number are required",
+      "twilioSetupTitle": "Twilio Setup",
+      "twilioSetupDesc": "Follow these steps to connect your Twilio WhatsApp account.",
+      "twilioStep1": "Create or access your Twilio account.",
+      "twilioStep2": "Configure your WhatsApp-enabled sender.",
+      "twilioStep3": "Copy your Account SID.",
+      "twilioStep4": "Copy your Auth Token.",
+      "twilioStep5": "Configure your webhook and test the connection.",
+      "twilioFromNumberHint": "Enter your WhatsApp-enabled Twilio sender number.",
+      "twilioMessagingServiceSidHint": "Optionally enter your Twilio Messaging Service SID."
     },
     "sections": {
       "overview": "Overview",

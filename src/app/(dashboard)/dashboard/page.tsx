@@ -543,7 +543,7 @@ export default function DashboardPage() {
                               {item.title}
                             </span>
                             <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-[10px] font-medium">
-                              {t(`scheduleKind.${item.kind}`)}
+                              {t(`todaySchedule.scheduleKind.${item.kind}`)}
                             </span>
                           </div>
                           <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">

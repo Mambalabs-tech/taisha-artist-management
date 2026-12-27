@@ -169,11 +169,26 @@ export function WhatsAppConfig() {
   const fetchConfig = useCallback(async (acctId: string) => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
+      // Try with provider ordering first (requires migration 084).
+      // Fall back to unordered query if the provider column doesn't exist
+      // yet on the production database.
+      let { data, error } = await supabase
         .from('whatsapp_config')
         .select('*')
         .eq('account_id', acctId)
         .order('provider', { ascending: true });
+
+      if (error && error.message && (
+        error.message.includes('provider') ||
+        error.message.includes('column')
+      )) {
+        // provider column doesn't exist yet — retry without ordering by it
+        console.warn('provider column not found, retrying without order:', error.message);
+        ({ data, error } = await supabase
+          .from('whatsapp_config')
+          .select('*')
+          .eq('account_id', acctId));
+      }
 
       if (error) {
         console.error('Failed to load config rows:', error);
@@ -186,7 +201,7 @@ export function WhatsAppConfig() {
           data.find((c) => c.status === 'connected') ?? data[0];
         setConfig(primary as WhatsAppConfigType);
         setActiveProvider(
-          (primary.provider as ProviderName) ?? 'meta'
+          ((primary?.provider as ProviderName) ?? 'meta') as ProviderName
         );
       } else {
         setConfig(null);
@@ -194,7 +209,7 @@ export function WhatsAppConfig() {
       }
 
       // Load Meta form fields from the Meta row (if any).
-      const metaRow = data?.find((c) => c.provider === 'meta');
+      const metaRow = data?.find((c) => (c?.provider as string) === 'meta');
       if (metaRow) {
         setPhoneNumberId(metaRow.phone_number_id || '');
         setWabaId(metaRow.waba_id || '');
@@ -214,7 +229,7 @@ export function WhatsAppConfig() {
       }
 
       // Load Twilio form fields from the Twilio row (if any).
-      const twilioRow = data?.find((c) => c.provider === 'twilio');
+      const twilioRow = data?.find((c) => (c?.provider as string) === 'twilio');
       if (twilioRow) {
         setTwilioAccountSid(
           twilioRow.account_sid ? MASKED_TOKEN : ''
