@@ -1,9 +1,10 @@
 'use client';
 
 import {
+  useCallback,
+  useEffect,
   useMemo,
   useState,
-  useCallback,
   type ReactNode,
 } from 'react';
 import { arc as d3Arc } from 'd3-shape';
@@ -31,6 +32,8 @@ export interface RingChartProps {
   hoveredIndex: number | null;
   onHoverChange: (index: number | null) => void;
   className?: string;
+  /** Accessible label describing the chart's key insight for screen readers (§10 Charts & Data). */
+  ariaLabel?: string;
   children: ReactNode;
 }
 
@@ -46,9 +49,19 @@ export function RingChart({
   hoveredIndex,
   onHoverChange,
   className,
+  ariaLabel,
   children,
 }: RingChartProps) {
   const totalArc = endAngle - startAngle;
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReducedMotion(mq.matches);
+    const handler = () => setReducedMotion(mq.matches);
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
+  }, []);
 
   // Compute each ring's percentage and arc end angle
   const rings = useMemo(
@@ -81,7 +94,7 @@ export function RingChart({
       margin: { top: 0, right: 0, bottom: 0, left: 0 },
       plotWidth: size,
       plotHeight: size,
-      animated: true,
+      animated: true && !reducedMotion,
       registerSeries: () => {},
       seriesIds: [],
       rings,
@@ -94,8 +107,24 @@ export function RingChart({
       totalArc,
       hoveredIndex,
       onHoverChange,
+      reducedMotion,
+      ariaLabel,
     }),
-    [rings, ringRadius, size, strokeWidth, ringGap, baseInnerRadius, startAngle, endAngle, totalArc, hoveredIndex, onHoverChange]
+    [
+      rings,
+      ringRadius,
+      size,
+      strokeWidth,
+      ringGap,
+      baseInnerRadius,
+      startAngle,
+      endAngle,
+      totalArc,
+      hoveredIndex,
+      onHoverChange,
+      reducedMotion,
+      ariaLabel,
+    ]
   );
 
   return (
@@ -104,7 +133,13 @@ export function RingChart({
         className={cn('relative w-full', className)}
         style={{ width: size, height: size, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
       >
-        <svg width={size} height={size}>
+        <svg width={size} height={size} role="img" aria-label={ariaLabel}>
+          {ariaLabel && <title>{ariaLabel}</title>}
+          {ariaLabel && (
+            <desc>
+              Ring chart with {data.length} rings showing progress toward goals.
+            </desc>
+          )}
           <g transform={`translate(${size / 2},${size / 2})`}>
             {children}
           </g>
@@ -134,7 +169,7 @@ export function Ring({
   className,
 }: RingProps) {
   const ctx = useChart() as any;
-  const { rings, ringRadius, strokeWidth, startAngle, endAngle, totalArc, hoveredIndex, onHoverChange } = ctx;
+  const { rings, ringRadius, strokeWidth, startAngle, endAngle, totalArc, hoveredIndex, onHoverChange, reducedMotion } = ctx;
   if (!rings || index >= rings.length) return null;
 
   const ring = rings[index];
@@ -179,9 +214,9 @@ export function Ring({
 
       {/* Progress arc */}
       <motion.path
-        d={animate ? (progressArc ?? '') : ''}
+        d={animate && !reducedMotion ? (progressArc ?? '') : (progressArc ?? '')}
         initial={{ pathLength: 0 }}
-        animate={{ pathLength: 1 }}
+        animate={animate && !reducedMotion ? { pathLength: 1 } : { pathLength: 1 }}
         transition={{ duration: 0.8, ease: 'easeOut' }}
         fill="none"
         stroke={ringColor}

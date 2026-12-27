@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -13,6 +14,7 @@ import { curveMonotoneX, line, area } from 'd3-shape';
 
 import { ChartProvider, useChart } from '@/components/charts/shared/chart-context';
 import { cn } from '@/lib/utils';
+import { motion } from 'framer-motion';
 
 export interface AreaChartProps {
   data: Record<string, unknown>[];
@@ -24,6 +26,8 @@ export interface AreaChartProps {
   aspectRatio?: string;
   className?: string;
   style?: React.CSSProperties;
+  /** Accessible label describing the chart's key insight for screen readers (§10 Charts & Data). */
+  ariaLabel?: string;
   children: ReactNode;
 }
 
@@ -44,13 +48,23 @@ export function AreaChart({
   aspectRatio = '2 / 1',
   className,
   style,
+  ariaLabel,
   children,
 }: AreaChartProps) {
   const [width, setWidth] = useState(0);
   const [height, setHeight] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const [hoverX, setHoverX] = useState<number | null>(null);
   const [chartScales, setChartScales] = useState<ChartScales | null>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReducedMotion(mq.matches);
+    const handler = () => setReducedMotion(mq.matches);
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
+  }, []);
 
   useMemo(() => {
     if (!data.length || width <= 0 || height <= 0) {
@@ -86,14 +100,15 @@ export function AreaChart({
     margin,
     plotWidth: chartScales?.plotWidth ?? 0,
     plotHeight: chartScales?.plotHeight ?? 0,
-    animated: true,
+    animated: true && !reducedMotion,
     registerSeries: () => {},
     seriesIds: [],
     scales: chartScales,
     xDataKey,
     setHoverX,
     hoverX,
-  }), [data, width, height, margin, chartScales, xDataKey, setHoverX, hoverX]);
+    reducedMotion,
+  }), [data, width, height, margin, chartScales, xDataKey, setHoverX, hoverX, reducedMotion]);
 
   const handleMouseMove = useCallback(
     (ev: React.MouseEvent<HTMLDivElement>) => {
@@ -121,7 +136,18 @@ export function AreaChart({
             className="block w-full h-full"
             width={width}
             height={height}
+            role="img"
+            aria-label={ariaLabel}
+            aria-describedby={ariaLabel ? `area-chart-desc-${xDataKey}` : undefined}
           >
+            {ariaLabel && (
+              <title id={`area-chart-title-${xDataKey}`}>{ariaLabel}</title>
+            )}
+            {ariaLabel && (
+              <desc id={`area-chart-desc-${xDataKey}`}>
+                Area chart showing {data.length} data points over time.
+              </desc>
+            )}
             <g transform={`translate(${margin.left},${margin.top})`}>
               {children}
             </g>
@@ -148,8 +174,8 @@ export interface AreaProps {
 
 export function Area({
   dataKey,
-  fill = 'var(--chart-line-primary)',
-  fillOpacity = 0.3,
+  fill = 'var(--chart-1)',
+  fillOpacity = 0.25,
   stroke,
   strokeWidth = 2,
   curve = 'monotoneX',
@@ -160,7 +186,7 @@ export function Area({
   className,
 }: AreaProps) {
   const ctx = useChart() as any;
-  const { data, xDataKey = 'date', scales, setHoverX, hoverX } = ctx;
+  const { data, xDataKey = 'date', scales, setHoverX, hoverX, reducedMotion } = ctx;
   if (!scales) return null;
 
   const { xScale, yScale, plotWidth, plotHeight } = scales;
@@ -241,7 +267,10 @@ export function Area({
       />
 
       {showLine && (
-        <path
+        <motion.path
+          initial={{ pathLength: 0 }}
+          animate={animate && !reducedMotion ? { pathLength: 1 } : { pathLength: 1 }}
+          transition={{ duration: 0.8, ease: 'easeOut' }}
           d={lineD}
           fill="none"
           stroke={stroke ?? fill}
