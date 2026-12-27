@@ -677,9 +677,9 @@ export function WhatsAppConfig() {
   return (
     <section className="animate-in fade-in-50 duration-200">
       <SettingsPanelHead title={t("title")} description={t("description")} />
-      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         {/* Provider selection cards */}
-        <div className="space-y-6">
+        <div className="space-y-6 min-w-0">
           {/* Corrupted-token reset banner */}
           {showResetBanner && (
             <Alert className="bg-amber-950/40 border-amber-600/40">
@@ -753,15 +753,15 @@ export function WhatsAppConfig() {
                       : 'outline'
                   }
                   onClick={() => setActiveProvider('meta')}
-                  className="flex flex-col items-start gap-2 text-left"
+                  className="min-w-0 flex flex-col items-start gap-2 text-left"
                 >
-                  <div className="flex items-center gap-2">
-                    <Phone className="size-5" />
-                    <span className="font-semibold">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Phone className="size-5 shrink-0" />
+                    <span className="font-semibold min-w-0 truncate">
                       {t('providerMetaName')}
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground line-clamp-2">
                     {t('providerMetaDesc')}
                   </p>
                   {activeProvider === 'meta' && (
@@ -779,15 +779,15 @@ export function WhatsAppConfig() {
                       : 'outline'
                   }
                   onClick={() => setActiveProvider('twilio')}
-                  className="flex flex-col items-start gap-2 text-left"
+                  className="min-w-0 flex flex-col items-start gap-2 text-left"
                 >
-                  <div className="flex items-center gap-2">
-                    <Phone className="size-5" />
-                    <span className="font-semibold">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Phone className="size-5 shrink-0" />
+                    <span className="font-semibold min-w-0 truncate">
                       {t('providerTwilioName')}
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground line-clamp-2">
                     {t('providerTwilioDesc')}
                   </p>
                   {activeProvider === 'twilio' && (
@@ -954,7 +954,7 @@ export function WhatsAppConfig() {
                     placeholder={t('phoneNumberIdPlaceholder')}
                     value={phoneNumberId}
                     onChange={(e) => setPhoneNumberId(e.target.value)}
-                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground max-w-full"
                   />
                 </div>
 
@@ -964,7 +964,7 @@ export function WhatsAppConfig() {
                     placeholder={t('wabaIdPlaceholder')}
                     value={wabaId}
                     onChange={(e) => setWabaId(e.target.value)}
-                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground max-w-full"
                   />
                 </div>
 
@@ -985,7 +985,7 @@ export function WhatsAppConfig() {
                           setTokenEdited(true);
                         }
                       }}
-                      className="bg-muted border-border text-foreground placeholder:text-muted-foreground pr-10"
+                      className="bg-muted border-border text-foreground placeholder:text-muted-foreground pr-10 max-w-full"
                     />
                     <button
                       type="button"
@@ -1019,7 +1019,7 @@ export function WhatsAppConfig() {
                         setVerifyEdited(true);
                       }
                     }}
-                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground max-w-full"
                   />
                   <p className="text-xs text-muted-foreground">
                     {config?.verify_token && !verifyEdited
@@ -1042,7 +1042,7 @@ export function WhatsAppConfig() {
                     onChange={(e) =>
                       setPin(e.target.value.replace(/\D/g, '').slice(0, 6))
                     }
-                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground tracking-widest"
+                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground tracking-widest max-w-full"
                   />
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     <span dangerouslySetInnerHTML={{ __html: t('pinHint') }} />
@@ -1064,7 +1064,7 @@ export function WhatsAppConfig() {
                     <Input
                       readOnly
                       value={webhookUrl}
-                      className="bg-muted border-border text-muted-foreground font-mono text-sm"
+                      className="bg-muted border-border text-muted-foreground font-mono text-sm break-all max-w-full"
                     />
                     <Button
                       variant="outline"
@@ -1187,7 +1187,7 @@ export function WhatsAppConfig() {
                     placeholder={t('twilioAccountSidPlaceholder')}
                     value={twilioAccountSid}
                     onChange={(e) => setTwilioAccountSid(e.target.value)}
-                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground max-w-full"
                   />
                 </div>
 
@@ -1208,7 +1208,7 @@ export function WhatsAppConfig() {
                           setTwilioTokenEdited(true);
                         }
                       }}
-                      className="bg-muted border-border text-foreground placeholder:text-muted-foreground pr-10"
+                      className="bg-muted border-border text-foreground placeholder:text-muted-foreground pr-10 max-w-full"
                     />
                     <button
                       type="button"
@@ -1226,7 +1226,7 @@ export function WhatsAppConfig() {
                     placeholder={t('twilioFromNumberPlaceholder')}
                     value={twilioFromNumber}
                     onChange={(e) => setTwilioFromNumber(e.target.value)}
-                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground max-w-full"
                   />
                   <p className="text-xs text-muted-foreground">
                     {t('twilioFromNumberHint')}
@@ -1239,7 +1239,7 @@ export function WhatsAppConfig() {
                     placeholder={t('twilioMessagingServiceSidPlaceholder')}
                     value={twilioMessagingServiceSid}
                     onChange={(e) => setTwilioMessagingServiceSid(e.target.value)}
-                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground max-w-full"
                   />
                   <p className="text-xs text-muted-foreground">
                     {t('twilioMessagingServiceSidHint')}
@@ -1286,7 +1286,7 @@ export function WhatsAppConfig() {
                       <Input
                         readOnly
                         value={twilioWebhookUrl}
-                        className="bg-muted border-border text-muted-foreground font-mono text-sm"
+                        className="bg-muted border-border text-muted-foreground font-mono text-sm break-all max-w-full"
                       />
                       <Button
                         variant="outline"
@@ -1309,7 +1309,7 @@ export function WhatsAppConfig() {
                       <Input
                         readOnly
                         value={twilioStatusUrl}
-                        className="bg-muted border-border text-muted-foreground font-mono text-sm"
+                        className="bg-muted border-border text-muted-foreground font-mono text-sm break-all max-w-full"
                       />
                       <Button
                         variant="outline"
@@ -1385,7 +1385,7 @@ export function WhatsAppConfig() {
         )}
 
         {/* Setup instructions sidebar */}
-        <div>
+        <div className="min-w-0">
           <Card>
             <CardHeader>
               <CardTitle className="text-foreground text-base">
