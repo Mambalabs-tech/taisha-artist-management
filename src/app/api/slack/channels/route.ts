@@ -6,7 +6,7 @@ import {
   loadSlackChannelMappings,
   loadAccountSlackConnection,
 } from '@/lib/slack/connections'
-import { isSlackEventType } from '@/lib/slack/types'
+import { DEFAULT_SLACK_EVENT_TYPES, isSlackEventType } from '@/lib/slack/types'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -78,7 +78,7 @@ export async function POST(request: Request) {
 
     const eventTypes = Array.isArray(body.event_types)
       ? body.event_types.filter(isSlackEventType)
-      : ['task_created', 'recording_submitted', 'calendar_reminder']
+      : [...DEFAULT_SLACK_EVENT_TYPES]
 
     const { error } = await db
       .from('slack_channel_mappings')

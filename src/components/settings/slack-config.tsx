@@ -12,7 +12,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { SettingsPanelHead } from './settings-panel-head';
-import type { SlackChannelMapping } from '@/lib/slack/types';
+import {
+  DEFAULT_SLACK_EVENT_TYPES,
+  type SlackChannelMapping,
+} from '@/lib/slack/types';
 
 type SlackConnectionStatus = 'connected' | 'disconnected' | 'error' | 'unknown';
 
@@ -208,7 +211,7 @@ export function SlackConfig() {
           account_id: accountId,
           channel_id: channelId.trim(),
           channel_name: channelName?.trim() || null,
-          event_types: ['task_created', 'recording_submitted', 'calendar_reminder'],
+          event_types: [...DEFAULT_SLACK_EVENT_TYPES],
         }),
       });
       const data = await res.json();

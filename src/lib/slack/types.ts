@@ -40,6 +40,20 @@ export function isSlackEventType(value: unknown): value is SlackEventType {
   );
 }
 
+/**
+ * Event categories a new channel mapping subscribes to by default.
+ * Includes the event types used by the automatic cron jobs so a newly
+ * added channel receives briefings and reminders without extra SQL.
+ */
+export const DEFAULT_SLACK_EVENT_TYPES: readonly SlackEventType[] = [
+  'task_created',
+  'task_due',
+  'recording_submitted',
+  'recording_reviewed',
+  'calendar_reminder',
+  'artist_daily_briefing',
+];
+
 export interface SlackConnection {
   id: string;
   account_id: string;

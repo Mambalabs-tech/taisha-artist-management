@@ -270,7 +270,8 @@ export async function sendDailyBriefings(
 
     const defaultChannel = mappings.find((m) => m.is_default);
     const targetChannel =
-      defaultChannel ?? mappings.find((m) => m.event_types.includes('system_alert'));
+      defaultChannel ??
+      mappings.find((m) => m.event_types.includes('artist_daily_briefing'));
 
     if (!targetChannel) {
       skipped += 1;
