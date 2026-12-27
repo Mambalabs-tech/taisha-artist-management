@@ -1,12 +1,6 @@
-export { Legend } from './legend';
-export type { LegendProps, LegendItemData } from './legend';
-export { LegendItem } from './legend';
-export type { LegendItemProps } from './legend';
-export { LegendMarker } from './legend';
-export type { LegendMarkerProps } from './legend';
-export { LegendLabel } from './legend';
-export type { LegendLabelProps } from './legend';
-export { LegendValue } from './legend';
-export type { LegendValueProps } from './legend';
-export { LegendProgress } from './legend';
-export type { LegendProgressProps } from './legend';
+export { Legend, type LegendProps } from '@kivacore/bklit';
+export { LegendItemComponent as LegendItemComponent, type LegendItemProps } from '@kivacore/bklit';
+export { LegendMarker, type LegendMarkerProps } from '@kivacore/bklit';
+export { LegendLabel, type LegendLabelProps } from '@kivacore/bklit';
+export { LegendValue, type LegendValueProps } from '@kivacore/bklit';
+export { LegendProgress, type LegendProgressProps } from '@kivacore/bklit';

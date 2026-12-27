@@ -43,8 +43,8 @@ export function ActivityTrendChart({ className }: ActivityTrendChartProps = {}) 
       <CardContent className="h-[300px] flex-1">
         <AreaChart data={data} xDataKey="date" aspectRatio="auto" style={{ height: '100%' }}>
           <Grid horizontal />
-          <Area dataKey="messages" fill="var(--chart-1)" fillOpacity={0.3} fadeEdges />
-          <Area dataKey="tasks" fill="var(--chart-2)" fillOpacity={0.3} fadeEdges />
+          <Area dataKey="messages" fill="var(--chart-1)" fillOpacity={0.25} fadeEdges />
+          <Area dataKey="tasks" fill="var(--chart-2)" fillOpacity={0.25} fadeEdges />
           <XAxis numTicks={7} />
           <ChartTooltip />
         </AreaChart>

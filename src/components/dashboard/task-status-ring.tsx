@@ -9,7 +9,7 @@ import {
 } from '@/components/charts/ring-chart';
 import {
   Legend,
-  LegendItem,
+  LegendItemComponent,
   LegendMarker,
   LegendLabel,
   LegendValue,
@@ -87,14 +87,14 @@ export function TaskStatusRing({
             onHoverChange={setHoveredIndex}
             title={t('legendTitle') ?? 'Task Status'}
           >
-            <LegendItem className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3">
+            <LegendItemComponent className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3">
               <LegendMarker />
               <LegendLabel />
               <LegendValue showPercentage />
               <div className="col-span-full">
                 <LegendProgress />
               </div>
-            </LegendItem>
+            </LegendItemComponent>
           </Legend>
         </div>
       </CardContent>

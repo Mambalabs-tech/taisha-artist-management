@@ -1,10 +1,5 @@
-export { AreaChart } from './area-chart';
-export type { AreaChartProps } from './area-chart';
-export { Area } from './area-chart';
-export type { AreaProps } from './area-chart';
-export { Grid } from './grid';
-export type { GridProps } from './grid';
-export { XAxis } from './x-axis';
-export type { XAxisProps } from './x-axis';
-export { ChartTooltip } from './tooltip';
-export type { ChartTooltipProps } from './tooltip';
+export { AreaChart, type AreaChartProps } from '@kivacore/bklit';
+export { Area, type AreaProps } from '@kivacore/bklit';
+export { Grid, type GridProps } from '@kivacore/bklit';
+export { XAxis, type XAxisProps } from '@kivacore/bklit';
+export { ChartTooltip, type ChartTooltipProps } from '@kivacore/bklit';
