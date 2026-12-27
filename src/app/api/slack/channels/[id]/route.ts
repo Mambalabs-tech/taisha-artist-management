@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
+import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { supabaseAdmin } from '@/lib/automations/admin-client'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
@@ -14,7 +15,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const { supabase, accountId, userId } = await getCurrentAccount()
+    const { accountId, userId } = await requireRole('admin')
 
     const rateLimit = checkRateLimit(`slack-channels:${userId}`, RATE_LIMITS.adminAction)
     if (!rateLimit.success) {
@@ -23,7 +24,7 @@ export async function DELETE(
 
     const { id } = await params
 
-    const { error } = await supabase
+    const { error } = await supabaseAdmin()
       .from('slack_channel_mappings')
       .delete()
       .eq('id', id)

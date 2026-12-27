@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
+import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { supabaseAdmin } from '@/lib/automations/admin-client'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { createSlackOAuthState, buildSlackAuthorizeUrl, slackOAuthConfigured } from '@/lib/slack/oauth'
 import { getT } from '@/lib/i18n/translate'
@@ -18,7 +19,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(request: Request) {
   try {
-    const { supabase, accountId, userId } = await getCurrentAccount()
+    const { accountId, userId } = await requireRole('admin')
 
     const rateLimit = checkRateLimit(`slack-oauth:${userId}`, RATE_LIMITS.adminAction)
     if (!rateLimit.success) {
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: t('slack.accountMismatch') }, { status: 403 })
     }
 
-    const state = await createSlackOAuthState(supabase, {
+    const state = await createSlackOAuthState(supabaseAdmin(), {
       accountId,
       userId,
     })

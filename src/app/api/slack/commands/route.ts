@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { verifySlackSignature } from '@/lib/slack/signature'
-import { loadAccountSlackConnection } from '@/lib/slack/connections'
+import { loadSlackConnectionByTeam } from '@/lib/slack/connections'
 import { answerSlackQuestion } from '@/lib/slack/assistant'
 import { suggestNextActions } from '@/lib/ai/suggestions'
 
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
     const userId = String(form.user_id ?? '')
     const text = String(form.text ?? '').trim()
 
-    const connection = await loadAccountSlackConnection(supabaseAdmin(), teamId)
+    const connection = await loadSlackConnectionByTeam(supabaseAdmin(), teamId)
     if (!connection) {
       return NextResponse.json({
         response_type: 'ephemeral',

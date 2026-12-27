@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   getCurrentAccount: vi.fn(),
   loadAccountSlackConnection: vi.fn(),
   publicSlackConnection: vi.fn((connection: Record<string, unknown>) => connection),
+  supabaseAdmin: vi.fn(() => ({ admin: true })),
 }));
 
 vi.mock('@/lib/auth/account', () => ({
@@ -14,6 +15,10 @@ vi.mock('@/lib/auth/account', () => ({
       { status: 500 }
     )
   ),
+}));
+
+vi.mock('@/lib/automations/admin-client', () => ({
+  supabaseAdmin: mocks.supabaseAdmin,
 }));
 
 vi.mock('@/lib/slack/connections', () => ({

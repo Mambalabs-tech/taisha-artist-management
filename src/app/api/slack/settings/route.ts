@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
+import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { supabaseAdmin } from '@/lib/automations/admin-client'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { getT } from '@/lib/i18n/translate'
 
@@ -17,7 +18,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(request: Request) {
   try {
-    const { supabase, accountId, userId } = await getCurrentAccount()
+    const { accountId, userId } = await requireRole('admin')
 
     const rateLimit = checkRateLimit(`slack-settings:${userId}`, RATE_LIMITS.adminAction)
     if (!rateLimit.success) {
@@ -50,7 +51,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: t('slack.nothingToUpdate') }, { status: 400 })
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin()
       .from('slack_connections')
       .update(updates)
       .eq('id', body.connection_id)

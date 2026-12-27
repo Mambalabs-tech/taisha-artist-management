@@ -596,7 +596,7 @@ export default function DashboardPage() {
                   href="/tasks"
                   className="text-primary inline-flex items-center gap-1 text-xs font-medium hover:underline"
                 >
-                  {t('viewAllTasks')}
+                  {t('taskOverview.viewAllTasks')}
                 </Link>
               }
             >
@@ -637,7 +637,7 @@ export default function DashboardPage() {
                   href="/projects"
                   className="text-primary text-xs font-medium hover:underline"
                 >
-                  {t('viewAll')}
+                  {t('activeProjects.viewAll')}
                 </Link>
               }
             >
@@ -698,7 +698,7 @@ export default function DashboardPage() {
                   href="/outreach"
                   className="text-primary text-xs font-medium hover:underline"
                 >
-                  {t('viewAll')}
+                  {t('upcomingFollowUps.viewAll')}
                 </Link>
               }
             >

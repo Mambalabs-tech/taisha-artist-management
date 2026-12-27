@@ -1469,6 +1469,7 @@
     "calendar": "Calendar",
     "calendarEvents": "Events today",
     "notifications": "Notifications",
+    "total": "Total",
     "active": "{count} active",
     "completed": "{count} completed",
     "cancelled": "{count} cancelled",

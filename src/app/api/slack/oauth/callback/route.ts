@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { encrypt } from '@/lib/whatsapp/encryption'
-import { getCurrentAccount } from '@/lib/auth/account'
+import { requireRole } from '@/lib/auth/account'
+import { supabaseAdmin } from '@/lib/automations/admin-client'
 import { consumeSlackOAuthState, exchangeSlackCode, verifySlackBotToken, slackRedirectUri } from '@/lib/slack/oauth'
 import { getT } from '@/lib/i18n/translate'
 
@@ -19,7 +20,8 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET(request: Request) {
   try {
-    const { supabase, accountId } = await getCurrentAccount()
+    const { accountId, userId } = await requireRole('admin')
+    const db = supabaseAdmin()
 
     const { searchParams } = new URL(request.url)
     const error = searchParams.get('error')
@@ -38,8 +40,8 @@ export async function GET(request: Request) {
       )
     }
 
-    const bound = await consumeSlackOAuthState(supabase, state)
-    if (!bound || bound.account_id !== accountId) {
+    const bound = await consumeSlackOAuthState(db, state)
+    if (!bound || bound.account_id !== accountId || bound.user_id !== userId) {
       return NextResponse.redirect(
         `${slackRedirectUri().replace(/\/api\/slack\/oauth\/callback$/, '')}/settings?tab=slack&slack_error=${encodeURIComponent(t('slack.invalidState'))}`,
       )
@@ -48,7 +50,7 @@ export async function GET(request: Request) {
     const token = await exchangeSlackCode(code)
     const verified = await verifySlackBotToken(token.accessToken)
 
-    const { error: upsertError } = await supabase
+    const { error: upsertError } = await db
       .from('slack_connections')
       .upsert(
         {

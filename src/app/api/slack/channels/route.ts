@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
+import { getCurrentAccount, requireRole, toErrorResponse } from '@/lib/auth/account'
+import { supabaseAdmin } from '@/lib/automations/admin-client'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import {
   loadSlackChannelMappings,
@@ -43,14 +44,15 @@ export async function GET(request: Request) {
  */
 export async function POST(request: Request) {
   try {
-    const { supabase, accountId, userId } = await getCurrentAccount()
+    const { accountId, userId } = await requireRole('admin')
+    const db = supabaseAdmin()
 
     const rateLimit = checkRateLimit(`slack-channels:${userId}`, RATE_LIMITS.adminAction)
     if (!rateLimit.success) {
       return rateLimitResponse(rateLimit)
     }
 
-    const connection = await loadAccountSlackConnection(supabase, accountId)
+    const connection = await loadAccountSlackConnection(db, accountId)
     if (!connection) {
       return NextResponse.json({ error: t('slack.notConnected') }, { status: 400 })
     }
@@ -78,7 +80,7 @@ export async function POST(request: Request) {
       ? body.event_types.filter(isSlackEventType)
       : ['task_created', 'recording_submitted', 'calendar_reminder']
 
-    const { error } = await supabase
+    const { error } = await db
       .from('slack_channel_mappings')
       .upsert(
         {

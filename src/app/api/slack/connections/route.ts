@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
+import { supabaseAdmin } from '@/lib/automations/admin-client'
 import { publicSlackConnection, loadAccountSlackConnection } from '@/lib/slack/connections'
 import { slackOAuthConfigured } from '@/lib/slack/oauth'
 import { getT } from '@/lib/i18n/translate'
@@ -16,7 +17,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET(request: Request) {
   try {
-    const { supabase, accountId } = await getCurrentAccount()
+    const { accountId } = await getCurrentAccount()
 
     const { searchParams } = new URL(request.url)
     const requestedAccount = searchParams.get('account_id')
@@ -25,7 +26,7 @@ export async function GET(request: Request) {
     }
 
     const oauthConfigured = slackOAuthConfigured()
-    const connection = await loadAccountSlackConnection(supabase, accountId)
+    const connection = await loadAccountSlackConnection(supabaseAdmin(), accountId)
     if (!connection) {
       return NextResponse.json({ connection: null, oauthConfigured })
     }
