@@ -21,17 +21,22 @@ Deployed at: `https://taisha-artist-management.graphicmastersltd.workers.dev`
 
 ---
 
-## 2. Root Cause of React Error #301 (Too Many Re-renders)
+## 2. Root Cause of React Error #301 (Too Many Re-renders) and Dashboard Page Crash
 
-**Symptoms:** `Uncaught Error: Minified React error #301` on the dashboard page.
+**Symptoms:** `Uncaught Error: Minified React error #301` (too many re-renders) and "This page couldn't load" on `/dashboard`.
 
-**Root Cause:** The `ActivityTrendChart` and `TaskStatusRing` components were recently added to the dashboard page. These components use `useTranslations('Dashboard.overview.activity')` and `useTranslations('Dashboard.overview.tasks')` namespaces, but the corresponding translation keys (`activity.title`, `activity.description`, `tasks.completed`, `tasks.pending`, `tasks.overdue`, `tasks.title`, `tasks.description`, `tasks.legendTitle`) were missing from all locale dictionaries. When `next-intl` encounters missing keys, it can return the key itself or an empty string, which in combination with the `??` fallback operator and component re-rendering contributed to excessive re-render cycles.
+**Root Cause:** Two issues in the dashboard page and its chart components:
 
-**Fix:** Added all missing translation keys to all 4 locale files (`en.json`, `es.json`, `pt.json`, `ko.json`):
-- `Dashboard.overview.activity.title` / `activity.description`
-- `Dashboard.overview.tasks.completed` / `pending` / `overdue` / `title` / `description` / `legendTitle`
+1. **`setState` during render in `AreaChart`** — `src/components/charts/area-chart/area-chart.tsx` called `setChartScales()` (a state setter) inside `useMemo`. React treats `useMemo` as a pure render-phase function; calling `setState` inside it is an illegal side effect during render. React 18+ detects this and can crash the page. Additionally, `width` and `height` state were initialized to `0` and never updated (no `ResizeObserver`), so `chartScales` was always `null`.
 
-Also fixed the `scheduleKind` translation key path in `dashboard/page.tsx` from `scheduleKind.${item.kind}` to `todaySchedule.scheduleKind.${item.kind}` to match the actual JSON nesting.
+2. **Undefined stats values** — `dashboard/page.tsx` passed `data.stats.completedTasks`, `data.stats.pendingTasks`, `data.stats.overdueTasks` directly to `TaskStatusRing` without default values. If any were `undefined`, `total` became `NaN`, causing `NaN` arc angles in `d3-arc`, which produced invalid SVG and crashed rendering.
+
+**Fix:**
+- Removed `setChartScales()` from `useMemo` in `AreaChart`; scales are now computed purely in `useMemo` without calling `setState` during render
+- Added `ResizeObserver` to measure container dimensions so `width`/`height` are correctly set
+- Added `?? 0` defaults for all stats values (`activeProjects`, `pendingTasks`, `completedTasks`, `overdueTasks`, `upcomingSessions`, `pendingCorrespondence`, `outreachOpportunities`) to prevent `NaN` calculations
+
+All translation keys were verified present in all 4 locale files.
 
 ---
 
@@ -107,8 +112,9 @@ All 4 JSON files validated as syntactically correct JSON.
 | `public/favicon.ico` | New file — 16x16 favicon |
 | `public/favicon.svg` | New file — SVG favicon |
 | `src/app/layout.tsx` | Updated icons metadata, removed non-existent icon.png reference |
-| `src/app/(dashboard)/dashboard/page.tsx` | Fixed `scheduleKind` key path → `todaySchedule.scheduleKind` |
+| `src/app/(dashboard)/dashboard/page.tsx` | Fixed `scheduleKind` key path → `todaySchedule.scheduleKind`; added `?? 0` defaults for all stats values |
 | `src/components/settings/whatsapp-config.tsx` | Made whatsapp_config query resilient to missing `provider` column; optional chaining on `provider` field |
+| `src/components/charts/area-chart/area-chart.tsx` | Removed `setChartScales()` from `useMemo` (side effect during render); added `ResizeObserver` to measure container dimensions; `chartScales` now computed purely in `useMemo` |
 
 ---
 
@@ -134,7 +140,7 @@ No deployment architecture changes. The project continues to use:
 - OpenNext for Cloudflare Workers (`open-next.config.ts`, `wrangler.jsonc`)
 - `npm run deploy` = `opennextjs-cloudflare build && opennextjs-cloudflare deploy -- --keep-vars`
 
-Deployed version: `590c6fe1-ff75-46ed-9a3f-24c6ce8edf77`
+Deployed version: `b564edb9-2524-477e-b6ad-79b406c53f5c`
 
 ---
 
@@ -145,7 +151,7 @@ Deployed version: `590c6fe1-ff75-46ed-9a3f-24c6ce8edf77`
 | `npx tsc --noEmit` | Pass |
 | `npx vitest run` | 2234 passed, 1 pre-existing failure (unrelated DNS rebinding test in `pinned-fetch.test.ts`) |
 | `npm run build` (OpenNext Cloudflare) | Pass — Worker saved to `.open-next/worker.js` |
-| `npm run deploy` | Pass — Version `590c6fe1-ff75-46ed-9a3f-24c6ce8edf77` deployed |
+| `npm run deploy` | Pass — Version `b564edb9-2524-477e-b6ad-79b406c53f5c` deployed |
 | JSON validation (all 4 locale files) | Pass |
 
 ---
