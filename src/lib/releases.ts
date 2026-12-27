@@ -12,6 +12,6 @@ const links = { spotify: SOCIALS.spotify, youtube: SOCIALS.youtube, apple: APPLE
 
 export const RELEASES = [
   { slug: 'catch-a-breath', title: 'Catch A Breath', art: '/images/Release.png', focus: 'center', links },
-  { slug: 'love-me-down', title: 'Love Me Down', art: '/images/Love-me.png', focus: 'center', links },
+  { slug: 'love-me-down', title: 'Love Me Down', art: '/images/love-me.png', focus: 'center', links },
   { slug: 'redfourth vox ', title: 'Redfourth Vox ', art: '/images/redfourth.png', focus: 'center', links },
 ];
