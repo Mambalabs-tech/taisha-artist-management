@@ -358,7 +358,7 @@ export default function DashboardPage() {
       {
         key: 'activeProjects',
         label: t('stats.activeProjects'),
-        value: data.stats.activeProjects,
+        value: data.stats.activeProjects ?? 0,
         icon: FolderKanban,
         tone: 'text-blue-600 bg-blue-500/10 dark:text-blue-300',
         href: '/projects',
@@ -366,7 +366,7 @@ export default function DashboardPage() {
       {
         key: 'pendingTasks',
         label: t('stats.pendingTasks'),
-        value: data.stats.pendingTasks,
+        value: data.stats.pendingTasks ?? 0,
         icon: ListChecks,
         tone: 'text-amber-600 bg-amber-500/10 dark:text-amber-300',
         href: '/tasks',
@@ -374,7 +374,7 @@ export default function DashboardPage() {
       {
         key: 'completedTasks',
         label: t('stats.completedTasks'),
-        value: data.stats.completedTasks,
+        value: data.stats.completedTasks ?? 0,
         icon: CheckCircle2,
         tone: 'text-emerald-600 bg-emerald-500/10 dark:text-emerald-300',
         href: '/tasks?view=list',
@@ -382,7 +382,7 @@ export default function DashboardPage() {
       {
         key: 'overdueTasks',
         label: t('stats.overdueTasks'),
-        value: data.stats.overdueTasks,
+        value: data.stats.overdueTasks ?? 0,
         icon: CircleAlert,
         tone: 'text-red-600 bg-red-500/10 dark:text-red-300',
         href: '/tasks?view=overdue',
@@ -390,7 +390,7 @@ export default function DashboardPage() {
       {
         key: 'upcomingSessions',
         label: t('stats.upcomingSessions'),
-        value: data.stats.upcomingSessions,
+        value: data.stats.upcomingSessions ?? 0,
         icon: Music2,
         tone: 'text-violet-600 bg-violet-500/10 dark:text-violet-300',
         href: '/recordings',
@@ -398,7 +398,7 @@ export default function DashboardPage() {
       {
         key: 'pendingCorrespondence',
         label: t('stats.pendingCorrespondence'),
-        value: data.stats.pendingCorrespondence,
+        value: data.stats.pendingCorrespondence ?? 0,
         icon: Mail,
         tone: 'text-teal-600 bg-teal-500/10 dark:text-teal-300',
         href: '/outreach',
@@ -406,7 +406,7 @@ export default function DashboardPage() {
       {
         key: 'outreachOpportunities',
         label: t('stats.outreachOpportunities'),
-        value: data.stats.outreachOpportunities,
+        value: data.stats.outreachOpportunities ?? 0,
         icon: Briefcase,
         tone: 'text-pink-600 bg-pink-500/10 dark:text-pink-300',
         href: '/outreach',

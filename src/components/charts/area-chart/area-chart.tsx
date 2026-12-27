@@ -56,7 +56,6 @@ export function AreaChart({
   const [reducedMotion, setReducedMotion] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const [hoverX, setHoverX] = useState<number | null>(null);
-  const [chartScales, setChartScales] = useState<ChartScales | null>(null);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -66,11 +65,24 @@ export function AreaChart({
     return () => mq.removeEventListener('change', handler);
   }, []);
 
-  useMemo(() => {
-    if (!data.length || width <= 0 || height <= 0) {
-      setChartScales(null);
-      return;
-    }
+  // Measure container dimensions on mount and resize
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      const rect = el.getBoundingClientRect();
+      setWidth(rect.width);
+      setHeight(rect.height);
+    });
+    ro.observe(el);
+    setWidth(el.getBoundingClientRect().width);
+    setHeight(el.getBoundingClientRect().height);
+    return () => ro.disconnect();
+  }, []);
+
+  // Compute scales purely (no setState during render)
+  const chartScales = useMemo<ChartScales | null>(() => {
+    if (!data.length || width <= 0 || height <= 0) return null;
     const plotWidth = Math.max(0, width - margin.left - margin.right);
     const plotHeight = Math.max(0, height - margin.top - margin.bottom);
 
@@ -90,7 +102,7 @@ export function AreaChart({
       .range([plotHeight, 0])
       .nice();
 
-    setChartScales({ xScale, yScale, plotWidth, plotHeight });
+    return { xScale, yScale, plotWidth, plotHeight };
   }, [data, xDataKey, width, height, margin]);
 
   const chartValue = useMemo(() => ({
@@ -269,7 +281,7 @@ export function Area({
       {showLine && (
         <motion.path
           initial={{ pathLength: 0 }}
-          animate={animate && !reducedMotion ? { pathLength: 1 } : { pathLength: 1 }}
+          animate={{ pathLength: animate && !reducedMotion ? 1 : 1 }}
           transition={{ duration: 0.8, ease: 'easeOut' }}
           d={lineD}
           fill="none"
