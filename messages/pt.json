@@ -304,6 +304,7 @@
       "loadFailed": "Não foi possível carregar os dados do calendário.",
       "saveFailed": "Não foi possível salvar o evento.",
       "updateFailed": "Não foi possível atualizar o status do evento.",
+      "notFound": "Evento do calendário não encontrado.",
       "schemaUnavailable": "Os dados do calendário não ficam disponíveis até a aplicação das migrações do banco de dados do espaço de trabalho.",
       "invalid_input": "Confira os dados do evento e tente novamente.",
       "title_required": "Informe o título do evento.",
@@ -1486,7 +1487,12 @@
     "noData": "No report data available.",
     "loadFailed": "Failed to load reports.",
     "retry": "Retry",
-    "generatedAt": "Generated {time}"
+    "generatedAt": "Generated {time}",
+    "api": {
+      "forbidden": "Você não tem permissão para visualizar relatórios.",
+      "loadFailed": "Falha ao carregar relatórios.",
+      "schemaUnavailable": "Os dados do relatório não estarão disponíveis até que a migração do banco de dados do espaço de trabalho seja aplicada."
+    }
   },
   "Broadcasts": {
     "page": {
@@ -2931,7 +2937,8 @@
       "stepCopyWebhook": "Copy the inbound webhook URL above and paste it into Event Subscriptions → Request URL in Slack.",
       "stepMapChannels": "Return here and map channels to notification categories.",
       "stepTest": "Send a test task reminder and confirm it arrives in Slack.",
-      "slackDocs": "Slack API docs"
+      "slackDocs": "Slack API docs",
+      "webhookCopied": "URL do webhook copiada para a área de transferência"
     },
     "quickReplies": {
       "nameRequired": "Dê um nome à resposta rápida.",
@@ -3174,7 +3181,8 @@
     "NGN": "Naira nigeriana",
     "SGD": "Dólar de Singapura",
     "MXN": "Peso mexicano",
-    "COP": "Peso colombiano"
+    "COP": "Peso colombiano",
+    "KES": "Xelim queniano (KSh)"
   },
   "TemplateStatus": {
     "DRAFT": "Rascunho",
@@ -3721,6 +3729,9 @@
     "loadFailed": "As tarefas não puderam ser carregadas.",
     "saveFailed": "A tarefa não pôde ser salva.",
     "updateFailed": "A tarefa não pôde ser atualizada.",
+    "cancel": "Cancelar",
+    "saving": "Salvando...",
+    "moveStatus": "Alterar status de {title}",
     "filters": {
       "search": "Pesquisar",
       "searchPlaceholder": "Pesquisar tarefas por título, projeto ou responsável",
@@ -3899,6 +3910,7 @@
       "loadFailed": "As tarefas não puderam ser carregadas.",
       "saveFailed": "A tarefa não pôde ser salva.",
       "updateFailed": "A tarefa não pôde ser atualizada.",
+      "downloadFailed": "Não foi possível baixar o anexo.",
       "notFound": "Tarefa não encontrada.",
       "schemaUnavailable": "Os dados da tarefa não estão disponíveis até que a migração do banco de dados do workspace seja aplicada.",
       "projectArchived": "Projetos arquivados não podem ser alterados.",

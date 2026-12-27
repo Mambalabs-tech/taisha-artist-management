@@ -31,7 +31,7 @@ function rpcErrorToResponse(error: PostgrestError): NextResponse {
   }
   console.error('[artist workspace roles] assignment failed:', error);
   return NextResponse.json(
-    { error: t('account.members.updateRoleFailed') },
+    { error: t('account.members.updateFailed') },
     { status: 500 }
   );
 }

@@ -466,7 +466,7 @@ function TasksPageInner() {
             {projects.map((project) => (
               <option key={project.id} value={project.id}>
                 {project.title}
-                {project.archived_at ? ` (${t('archivedProject')})` : ''}
+                {project.archived_at ? ` (${t('filters.archivedProject')})` : ''}
               </option>
             ))}
           </select>

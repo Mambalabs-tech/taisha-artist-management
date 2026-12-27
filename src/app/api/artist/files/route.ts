@@ -89,7 +89,7 @@ export async function POST(request: Request) {
     const form = await request.formData().catch(() => null);
     const candidate = form?.get('file');
     if (!(candidate instanceof File)) {
-      return NextResponse.json({ error: t('fileRequired') }, { status: 400 });
+      return NextResponse.json({ error: t('file_required') }, { status: 400 });
     }
 
     const parsed = parseArtistDocumentUpload({

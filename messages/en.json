@@ -304,6 +304,7 @@
       "loadFailed": "Calendar data could not be loaded.",
       "saveFailed": "The event could not be saved.",
       "updateFailed": "The event status could not be updated.",
+      "notFound": "Calendar event not found.",
       "schemaUnavailable": "Calendar data is not available until the workspace database migrations are applied.",
       "invalid_input": "Check the event details and try again.",
       "title_required": "Enter an event title.",
@@ -1486,7 +1487,12 @@
     "noData": "No report data available.",
     "loadFailed": "Failed to load reports.",
     "retry": "Retry",
-    "generatedAt": "Generated {time}"
+    "generatedAt": "Generated {time}",
+    "api": {
+      "forbidden": "You do not have permission to view reports.",
+      "loadFailed": "Failed to load reports.",
+      "schemaUnavailable": "Report data is not available until the workspace database migration is applied."
+    }
   },
   "Broadcasts": {
     "page": {
@@ -2931,7 +2937,8 @@
       "stepCopyWebhook": "Copy the inbound webhook URL above and paste it into Event Subscriptions → Request URL in Slack.",
       "stepMapChannels": "Return here and map channels to notification categories.",
       "stepTest": "Send a test task reminder and confirm it arrives in Slack.",
-      "slackDocs": "Slack API docs"
+      "slackDocs": "Slack API docs",
+      "webhookCopied": "Webhook URL copied to clipboard"
     },
     "quickReplies": {
       "nameRequired": "Give the quick reply a name.",
@@ -3174,7 +3181,8 @@
     "NGN": "Nigerian Naira",
     "SGD": "Singapore Dollar",
     "MXN": "Mexican Peso",
-    "COP": "Colombian Peso"
+    "COP": "Colombian Peso",
+    "KES": "Kenyan Shilling (KSh)"
   },
   "TemplateStatus": {
     "DRAFT": "Draft",
@@ -3721,6 +3729,9 @@
     "loadFailed": "Tasks could not be loaded.",
     "saveFailed": "The task could not be saved.",
     "updateFailed": "The task could not be updated.",
+    "cancel": "Cancel",
+    "saving": "Saving...",
+    "moveStatus": "Change status for {title}",
     "filters": {
       "search": "Search",
       "searchPlaceholder": "Search tasks by title, project, or assignee",
@@ -3899,6 +3910,7 @@
       "loadFailed": "Tasks could not be loaded.",
       "saveFailed": "The task could not be saved.",
       "updateFailed": "The task could not be updated.",
+      "downloadFailed": "Could not download the attachment.",
       "notFound": "Task not found.",
       "schemaUnavailable": "Task data is not available until the workspace database migration is applied.",
       "projectArchived": "Archived projects cannot be changed.",

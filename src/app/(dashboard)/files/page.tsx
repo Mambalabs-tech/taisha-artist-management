@@ -121,11 +121,11 @@ export default function FilesPage() {
   const uploadFile = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!selectedFile) {
-      setActionError(t('api.fileRequired'));
+      setActionError(t('api.file_required'));
       return;
     }
     if (selectedFile.size > ARTIST_DOCUMENT_MAX_BYTES) {
-      setActionError(t('api.fileTooLarge'));
+      setActionError(t('api.file_too_large'));
       return;
     }
 

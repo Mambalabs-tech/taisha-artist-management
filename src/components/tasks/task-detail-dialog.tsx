@@ -336,7 +336,7 @@ export function TaskDetailDialog({
   };
 
   const deleteAttachment = async (attachmentId: string, name: string) => {
-    if (!window.confirm(t('attachments.confirmDelete', { name }))) return;
+    if (!window.confirm(t('detail.attachments.confirmDelete', { name }))) return;
     await runMutation(`delete-attachment-${attachmentId}`, async () => {
       const response = await fetch(
         `/api/artist/tasks/${taskId}/attachments/${attachmentId}`,
@@ -518,7 +518,7 @@ export function TaskDetailDialog({
                         onClick={() => setEditing(true)}
                       >
                         <Pencil className="mr-1 size-3.5" aria-hidden />
-                        {t('editTask')}
+                        {t('detail.editTask')}
                       </Button>
                       {confirmArchive ? (
                         <>
@@ -556,7 +556,7 @@ export function TaskDetailDialog({
                           onClick={() => setConfirmArchive(true)}
                         >
                           <Archive className="mr-1 size-3.5" aria-hidden />
-                          {t('archiveTask')}
+                          {t('detail.archiveTask')}
                         </Button>
                       )}
                     </div>
@@ -576,7 +576,7 @@ export function TaskDetailDialog({
                       href={`/projects/${task.project_id}`}
                       className="text-primary mt-0.5 inline-block font-medium hover:underline"
                     >
-                      {detail.project?.title ?? t('detail.unknownProject')}
+                      {detail.project?.title ?? t('unknownProject')}
                     </Link>
                   </div>
                   <div>

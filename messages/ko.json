@@ -304,6 +304,7 @@
       "loadFailed": "캘린더 데이터를 불러오지 못했습니다.",
       "saveFailed": "일정을 저장하지 못했습니다.",
       "updateFailed": "일정 상태를 업데이트하지 못했습니다.",
+      "notFound": "캘린더 일정을 찾을 수 없습니다.",
       "schemaUnavailable": "워크스페이스 데이터베이스 마이그레이션이 적용될 때까지 캘린더 데이터를 사용할 수 없습니다.",
       "invalid_input": "일정 정보를 확인한 뒤 다시 시도하세요.",
       "title_required": "일정 제목을 입력하세요.",
@@ -1486,7 +1487,12 @@
     "noData": "No report data available.",
     "loadFailed": "Failed to load reports.",
     "retry": "Retry",
-    "generatedAt": "Generated {time}"
+    "generatedAt": "Generated {time}",
+    "api": {
+      "forbidden": "보고서를 볼 권한이 없습니다.",
+      "loadFailed": "보고서를 불러오지 못했습니다.",
+      "schemaUnavailable": "워크스페이스 데이터베이스 마이그레이션이 적용될 때까지 보고서 데이터를 사용할 수 없습니다."
+    }
   },
   "Broadcasts": {
     "page": {
@@ -2931,7 +2937,8 @@
       "stepCopyWebhook": "Copy the inbound webhook URL above and paste it into Event Subscriptions → Request URL in Slack.",
       "stepMapChannels": "Return here and map channels to notification categories.",
       "stepTest": "Send a test task reminder and confirm it arrives in Slack.",
-      "slackDocs": "Slack API docs"
+      "slackDocs": "Slack API docs",
+      "webhookCopied": "웹훅 URL이 클립보드에 복사되었습니다"
     },
     "quickReplies": {
       "nameRequired": "빠른 답장의 이름을 입력하세요.",
@@ -3174,7 +3181,8 @@
     "NGN": "나이지리아 나이라",
     "SGD": "싱가포르 달러",
     "MXN": "멕시코 페소",
-    "COP": "콜롬비아 페소"
+    "COP": "콜롬비아 페소",
+    "KES": "케냐 실링 (KSh)"
   },
   "TemplateStatus": {
     "DRAFT": "초안",
@@ -3721,6 +3729,9 @@
     "loadFailed": "작업을 불러올 수 없습니다.",
     "saveFailed": "작업을 저장할 수 없습니다.",
     "updateFailed": "작업을 업데이트할 수 없습니다.",
+    "cancel": "취소",
+    "saving": "저장 중...",
+    "moveStatus": "{title} 상태 변경",
     "filters": {
       "search": "검색",
       "searchPlaceholder": "제목, 프로젝트 또는 담당자로 작업 검색",
@@ -3899,6 +3910,7 @@
       "loadFailed": "작업을 불러올 수 없습니다.",
       "saveFailed": "작업을 저장할 수 없습니다.",
       "updateFailed": "작업을 업데이트할 수 없습니다.",
+      "downloadFailed": "첨부 파일을 다운로드하지 못했습니다.",
       "notFound": "작업을 찾을 수 없습니다.",
       "schemaUnavailable": "작업 데이터는 워크스페이스 데이터베이스 마이그레이션이 적용될 때까지 사용할 수 없습니다.",
       "projectArchived": "보관된 프로젝트는 변경할 수 없습니다.",
