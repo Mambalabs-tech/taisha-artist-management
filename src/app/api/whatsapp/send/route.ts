@@ -11,6 +11,11 @@ import {
   validateSendMessageParams,
   SendMessageError,
 } from '@/lib/whatsapp/send-message'
+import {
+  sendTwilioMessage,
+  validateTwilioSendMessageParams,
+  TwilioSendError,
+} from '@/lib/whatsapp/send-message-twilio'
 import { isUniqueViolation } from '@/lib/contacts/dedupe'
 import { getT } from '@/lib/i18n/translate'
 
@@ -152,10 +157,74 @@ export async function POST(request: Request) {
       )
     }
 
-    // Delegate to the shared send core (validates, sends to Meta with
-    // phone-variant retry, persists, pauses active flow runs). Its
-    // `SendMessageError` carries a machine code + HTTP status; the
-    // dashboard maps it to the internal `{ error }` shape.
+    // Load the WhatsApp config to determine the active provider.
+    const { data: config, error: configError } = await supabase
+      .from('whatsapp_config')
+      .select('provider, status')
+      .eq('account_id', accountId)
+      .maybeSingle()
+
+    if (configError || !config) {
+      return NextResponse.json(
+        { error: t('send.whatsappNotConfigured') },
+        { status: 400 }
+      )
+    }
+
+    const providerName = (config.provider as 'meta' | 'twilio') ?? 'meta'
+
+    if (providerName === 'twilio') {
+      // --- Twilio path ---
+      try {
+        validateTwilioSendMessageParams({
+          messageType: message_type,
+          contentText: content_text,
+          mediaUrl: media_url,
+          templateName: template_name,
+          interactivePayload: interactive_payload,
+        })
+      } catch (err) {
+        if (err instanceof TwilioSendError) {
+          return NextResponse.json({ error: err.message }, { status: err.status })
+        }
+        throw err
+      }
+
+      try {
+        const result = await sendTwilioMessage(supabase, accountId, {
+          conversationId,
+          messageType: message_type,
+          contentText: content_text,
+          mediaUrl: media_url,
+          filename,
+          templateName: template_name,
+          templateLanguage: template_language,
+          templateParams: template_params,
+          templateMessageParams: template_message_params,
+          interactivePayload: interactive_payload,
+          replyToMessageId: reply_to_message_id,
+          senderId: userId,
+        })
+
+        return NextResponse.json({
+          success: true,
+          conversation_id: conversationId,
+          message_id: result.messageId,
+          whatsapp_message_id: result.providerMessageId,
+          provider: 'twilio',
+        })
+      } catch (err) {
+        if (err instanceof TwilioSendError) {
+          return NextResponse.json(
+            { error: err.message },
+            { status: err.status }
+          )
+        }
+        throw err
+      }
+    }
+
+    // --- Meta path (existing behaviour) ---
     try {
       const result = await sendMessageToConversation(supabase, accountId, {
         conversationId,
@@ -177,6 +246,7 @@ export async function POST(request: Request) {
         conversation_id: conversationId,
         message_id: result.messageId,
         whatsapp_message_id: result.whatsappMessageId,
+        provider: 'meta',
       })
     } catch (err) {
       if (err instanceof SendMessageError) {

@@ -22,6 +22,8 @@ import {
 
 import { Button } from '@/components/ui/button';
 import { useTableRealtime } from '@/hooks/use-table-realtime';
+import { ActivityTrendChart } from '@/components/dashboard/activity-trend-chart';
+import { TaskStatusRing } from '@/components/dashboard/task-status-ring';
 import type {
   OperationalActivityItem,
   OperationalDashboardData,
@@ -758,6 +760,15 @@ export default function DashboardPage() {
                 </ul>
               )}
             </Panel>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <ActivityTrendChart />
+            <TaskStatusRing
+              completed={data.stats.completedTasks}
+              pending={data.stats.pendingTasks}
+              overdue={data.stats.overdueTasks}
+            />
           </div>
 
           <Panel title={t('recentActivity.title')}>

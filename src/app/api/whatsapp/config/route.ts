@@ -27,6 +27,7 @@ import {
 } from '@/lib/whatsapp/waba-pairing'
 import { encrypt, decrypt } from '@/lib/whatsapp/encryption'
 import { resolveVerifyTokenForSave } from '@/lib/whatsapp/verify-token'
+import { twilioValidateCredentials } from '@/lib/whatsapp/twilio-api'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { getT } from '@/lib/i18n/translate'
 import { getSessionUser, resolveProfileAccountId } from '@/lib/auth/session-user'
@@ -101,7 +102,7 @@ export async function GET() {
 
     const { data: config, error: configError } = await supabase
       .from('whatsapp_config')
-      .select('phone_number_id, waba_id, access_token, status')
+      .select('*')
       .eq('account_id', accountId)
       .maybeSingle()
 
@@ -124,6 +125,52 @@ export async function GET() {
       )
     }
 
+    // Twilio provider: validate via Twilio API instead of Meta.
+    if (config.provider === 'twilio') {
+      const { twilioValidateCredentials, decryptTwilioConfig } = await import(
+        '@/lib/whatsapp/twilio-api'
+      )
+
+      const creds = decryptTwilioConfig({
+        provider: config.provider,
+        account_sid: config.account_sid ?? null,
+        auth_token: config.auth_token ?? null,
+      })
+
+      if (!creds) {
+        return NextResponse.json(
+          {
+            connected: false,
+            reason: 'token_corrupted',
+            needs_reset: true,
+            message: t('whatsappConfig.tokenCorrupted'),
+          },
+          { status: 200 }
+        )
+      }
+
+      const result = await twilioValidateCredentials(creds)
+      if (!result.valid) {
+        return NextResponse.json(
+          {
+            connected: false,
+            reason: 'twilio_api_error',
+            message: result.reason ?? 'Twilio credential validation failed',
+          },
+          { status: 200 }
+        )
+      }
+
+      return NextResponse.json({
+        connected: true,
+        provider: 'twilio',
+        account_sid: result.accountSid,
+        account_status: result.status,
+        account_type: result.type,
+      })
+    }
+
+    // Meta provider (default): existing behaviour unchanged.
     // Try to decrypt the stored token with the current ENCRYPTION_KEY.
     // If this fails, the key changed (or was never consistent across envs).
     let accessToken: string
@@ -200,6 +247,7 @@ export async function GET() {
 
     return NextResponse.json({
       connected: true,
+      provider: 'meta',
       phone_info: phoneInfo,
       waba_subscription: wabaSubscription,
     })
@@ -231,8 +279,153 @@ export async function POST(request: Request) {
     if (!limit.success) return rateLimitResponse(limit)
 
     const body = await request.json()
-    const { phone_number_id, waba_id, access_token, verify_token, pin } = body
+    const {
+      phone_number_id,
+      waba_id,
+      access_token,
+      verify_token,
+      pin,
+      provider,
+      account_sid,
+      auth_token,
+      from_number,
+      messaging_service_sid,
+      environment,
+    } = body
 
+    const providerName =
+      provider === 'twilio' ? 'twilio' : (provider === 'meta' ? 'meta' : 'meta')
+
+    if (providerName === 'twilio') {
+      // --- Twilio path -------------------------------------------------
+      if (!account_sid || !auth_token || !from_number) {
+        return NextResponse.json(
+          { error: t('whatsappConfig.twilioCredentialsRequired') },
+          { status: 400 }
+        )
+      }
+
+      // Validate Twilio credentials with Twilio API.
+      const validation = await twilioValidateCredentials({
+        accountSid: account_sid,
+        authToken: auth_token,
+      })
+      if (!validation.valid) {
+        return NextResponse.json(
+          {
+            error: t('whatsappConfig.twilioInvalidCredentials'),
+            meta: { reason: validation.reason },
+          },
+          { status: 400 }
+        )
+      }
+
+      // Check for conflicts: another account already using this from_number.
+      const { data: claimed, error: claimedError } = await supabaseAdmin()
+        .from('whatsapp_config')
+        .select('account_id')
+        .eq('from_number', from_number)
+        .neq('account_id', accountId)
+        .maybeSingle()
+
+      if (claimedError) {
+        console.error('Error checking Twilio from_number ownership:', claimedError)
+        return NextResponse.json(
+          { error: t('whatsappConfig.validateFailed') },
+          { status: 500 }
+        )
+      }
+
+      if (claimed) {
+        return NextResponse.json(
+          { error: t('whatsappConfig.numberLinkedElsewhere') },
+          { status: 409 }
+        )
+      }
+
+      // Encrypt Twilio credentials.
+      let encryptedAccountSid: string
+      let encryptedAuthToken: string
+      try {
+        encryptedAccountSid = encrypt(account_sid)
+        encryptedAuthToken = encrypt(auth_token)
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Unknown encryption error'
+        console.error('Encryption failed:', message)
+        return NextResponse.json(
+          { error: t('whatsappConfig.encryptFailed') },
+          { status: 500 }
+        )
+      }
+
+      const baseRow = {
+        provider: 'twilio',
+        account_sid: encryptedAccountSid,
+        auth_token: encryptedAuthToken,
+        from_number: from_number.trim(),
+        messaging_service_sid: messaging_service_sid || null,
+        environment: environment || 'sandbox',
+        phone_number_id: null,
+        waba_id: null,
+        access_token: null,
+        verify_token: null,
+        status: 'connected',
+        connected_at: new Date().toISOString(),
+        registered_at: null,
+        subscribed_apps_at: null,
+        last_registration_error: null,
+        updated_at: new Date().toISOString(),
+      }
+
+      const { data: existing } = await supabase
+        .from('whatsapp_config')
+        .select('id')
+        .eq('account_id', accountId)
+        .eq('provider', 'twilio')
+        .maybeSingle()
+
+      if (existing) {
+        const { error: updateError } = await supabaseAdmin()
+          .from('whatsapp_config')
+          .update(baseRow)
+          .eq('account_id', accountId)
+          .eq('provider', 'twilio')
+
+        if (updateError) {
+          console.error('Error updating Twilio config:', updateError)
+          return NextResponse.json(
+            { error: t('whatsappConfig.updateFailed') },
+            { status: 500 }
+          )
+        }
+      } else {
+        const { error: insertError } = await supabaseAdmin()
+          .from('whatsapp_config')
+          .insert({
+            account_id: accountId,
+            user_id: userId,
+            ...baseRow,
+          })
+
+        if (insertError) {
+          console.error('Error inserting Twilio config:', insertError)
+          return NextResponse.json(
+            { error: t('whatsappConfig.saveFailed') },
+            { status: 500 }
+          )
+        }
+      }
+
+      return NextResponse.json({
+        success: true,
+        saved: true,
+        provider: 'twilio',
+        registered: true,
+        account_sid: validation.accountSid,
+      })
+    }
+
+    // --- Meta path (existing behaviour, unchanged) --------------------
     if (!access_token || !phone_number_id) {
       return NextResponse.json(
         { error: t('whatsappConfig.credentialsRequired') },
@@ -551,17 +744,30 @@ export async function POST(request: Request) {
  * DELETE /api/whatsapp/config
  *
  * Removes the authenticated user's WhatsApp configuration row.
+ * Accepts an optional `provider` query param (?provider=twilio) to
+ * remove only that provider's config; without it, removes all
+ * WhatsApp configs for the account (legacy behaviour).
+ *
  * Used by the "Reset Configuration" button to recover from a corrupted
  * encrypted token (mismatched ENCRYPTION_KEY across environments).
  */
-export async function DELETE() {
+export async function DELETE(request: Request = new Request('http://localhost/api/whatsapp/config')) {
   try {
     const { supabase, accountId } = await requireRole('admin')
 
-    const { error: deleteError } = await supabase
+    const { searchParams } = new URL(request.url)
+    const provider = searchParams.get('provider') as 'meta' | 'twilio' | null
+
+    const query = supabase
       .from('whatsapp_config')
       .delete()
       .eq('account_id', accountId)
+
+    if (provider) {
+      query.eq('provider', provider)
+    }
+
+    const { error: deleteError } = await query
 
     if (deleteError) {
       console.error('Error deleting whatsapp_config:', deleteError)

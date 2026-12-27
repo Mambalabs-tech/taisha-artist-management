@@ -309,21 +309,30 @@ export interface MessageReaction {
 export interface WhatsAppConfig {
   id: string;
   user_id: string;
-  phone_number_id: string;
-  waba_id?: string;
-  access_token: string;
-  verify_token?: string;
+  account_id: string;
+  provider: 'meta' | 'twilio';
+  phone_number_id?: string | null;
+  waba_id?: string | null;
+  access_token?: string | null;
+  verify_token?: string | null;
+  /** Twilio-specific credentials (encrypted at rest). */
+  account_sid?: string | null;
+  auth_token?: string | null;
+  from_number?: string | null;
+  messaging_service_sid?: string | null;
+  environment?: 'sandbox' | 'production' | null;
   status: 'connected' | 'disconnected';
   connected_at?: string;
   /**
    * Set when POST /{phone_number_id}/register last succeeded. NULL
    * means the number was saved but never actually subscribed for
    * webhooks on Meta's side — inbound events will be silently lost.
+   * Not applicable to Twilio.
    */
   registered_at?: string;
-  /** Set when POST /{waba_id}/subscribed_apps last succeeded. */
+  /** Set when POST /{waba_id}/subscribed_apps last succeeded. Not applicable to Twilio. */
   subscribed_apps_at?: string;
-  /** Last error from /register; cleared on success. */
+  /** Last error from /register; cleared on success. Not applicable to Twilio. */
   last_registration_error?: string;
   /**
    * When true (the default), the inbound webhook copies received media

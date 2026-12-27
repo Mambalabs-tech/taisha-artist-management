@@ -8,7 +8,6 @@ import {
   type ProviderArgs,
 } from './shared'
 import { isDeliverableUrl } from '@/lib/webhooks/ssrf'
-import { isBlockedDestinationError, pinnedFetch } from '@/lib/webhooks/pinned-fetch'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('LibErrors')
@@ -116,7 +115,7 @@ export async function generateOpenAiCompatible(
 
   let res: Response
   try {
-    res = await pinnedFetch(endpoint, {
+    res = await fetch(endpoint, {
       method: 'POST',
       redirect: 'manual',
       headers: {
@@ -129,9 +128,8 @@ export async function generateOpenAiCompatible(
         max_tokens: MAX_OUTPUT_TOKENS,
       }),
       signal: AbortSignal.timeout(timeoutMs),
-    }, { allowPrivateHosts: allowedPrivateHosts() })
+    })
   } catch (err) {
-    if (isBlockedDestinationError(err)) throw blockedUrlError()
     throw toNetworkError(err)
   }
 

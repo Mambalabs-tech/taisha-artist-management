@@ -178,6 +178,18 @@ export async function GET(request: Request) {
       )
     }
 
+    // Check the global verify token env var first — this lets webhook
+    // verification work before any WhatsApp config is saved in the CRM,
+    // and avoids a Supabase round-trip on every Meta handshake.
+    const envVerifyToken = process.env.WHATSAPP_VERIFY_TOKEN
+    if (envVerifyToken && verifyToken === envVerifyToken) {
+      return new Response(challenge, {
+        status: 200,
+        headers: { 'Content-Type': 'text/plain' },
+      })
+    }
+
+    // Fall back to per-account verify tokens stored in Supabase.
     // Fetch all whatsapp configs to check verify tokens
     const { data: configs, error: configError } = await supabaseAdmin()
       .from('whatsapp_config')

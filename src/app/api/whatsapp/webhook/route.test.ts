@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 // Shared, hoisted state the module mocks close over. Reset per test.
 const h = vi.hoisted(() => ({
@@ -53,7 +53,14 @@ vi.mock('next/server', () => ({
     h.state.afterCallbacks.push(cb)
   },
   NextResponse: {
-    json: (body: unknown, init?: { status?: number }) => ({ body, init }),
+    json: (body: unknown, init?: { status?: number }) => {
+      const res: { body: unknown; init: { status?: number }; status?: number } = {
+        body,
+        init: init ?? {},
+      }
+      res.status = init?.status
+      return res
+    },
   },
 }))
 
@@ -299,7 +306,7 @@ vi.mock('@/lib/whatsapp/message-status-sync', () => ({
   applyMessageStatus: h.applyMessageStatus,
 }))
 
-import { POST } from './route'
+import { POST, GET } from './route'
 import { getMediaUrl, downloadMedia } from '@/lib/whatsapp/meta-api'
 import { findExistingContact } from '@/lib/contacts/dedupe'
 import { handleTemplateWebhookChange } from '@/lib/whatsapp/template-webhook'
@@ -1380,5 +1387,115 @@ describe('inbound webhook: first_inbound_message fires once', () => {
     h.state.messageUpsertResult = []
     await runWebhook()
     expect(h.state.firstInboundClaims).toBe(0)
+  })
+})
+
+describe('webhook verification: Meta GET handshake', () => {
+  const envToken = 'test-verify-token-123'
+
+  function verificationRequest(params: Record<string, string>) {
+    const url = new URL('http://localhost/api/whatsapp/webhook')
+    for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v)
+    return new Request(url.toString(), { method: 'GET' })
+  }
+
+  beforeEach(() => {
+    process.env.WHATSAPP_VERIFY_TOKEN = envToken
+  })
+
+  afterEach(() => {
+    delete process.env.WHATSAPP_VERIFY_TOKEN
+  })
+
+  it('valid subscribe handshake returns 200', async () => {
+    const res = await GET(
+      verificationRequest({
+        'hub.mode': 'subscribe',
+        'hub.verify_token': envToken,
+        'hub.challenge': 'challenge-abc-123',
+      }),
+    )
+    expect(res.status).toBe(200)
+  })
+
+  it('returns the exact challenge as plain text', async () => {
+    const res = await GET(
+      verificationRequest({
+        'hub.mode': 'subscribe',
+        'hub.verify_token': envToken,
+        'hub.challenge': 'challenge-abc-123',
+      }),
+    )
+    const text = await res.text()
+    expect(text).toBe('challenge-abc-123')
+    expect(res.headers.get('content-type')).toContain('text/plain')
+  })
+
+  it('incorrect verify token returns 403', async () => {
+    const res = await GET(
+      verificationRequest({
+        'hub.mode': 'subscribe',
+        'hub.verify_token': 'wrong-token',
+        'hub.challenge': 'challenge-abc-123',
+      }),
+    )
+    expect(res.status).toBe(403)
+  })
+
+  it('missing hub.challenge returns 400', async () => {
+    const res = await GET(
+      verificationRequest({
+        'hub.mode': 'subscribe',
+        'hub.verify_token': envToken,
+      }),
+    )
+    expect(res.status).toBe(400)
+  })
+
+  it('invalid hub.mode returns 400', async () => {
+    const res = await GET(
+      verificationRequest({
+        'hub.mode': 'unsubscribe',
+        'hub.verify_token': envToken,
+        'hub.challenge': 'challenge-abc-123',
+      }),
+    )
+    expect(res.status).toBe(400)
+  })
+
+  it('missing hub.verify_token returns 400', async () => {
+    const res = await GET(
+      verificationRequest({
+        'hub.mode': 'subscribe',
+        'hub.challenge': 'challenge-abc-123',
+      }),
+    )
+    expect(res.status).toBe(400)
+  })
+
+  it('falls back to database verify token when env var is unset', async () => {
+    delete process.env.WHATSAPP_VERIFY_TOKEN
+    // The supabase mock for whatsapp_config returns a row without
+    // verify_token, so no match — expect 403.
+    const res = await GET(
+      verificationRequest({
+        'hub.mode': 'subscribe',
+        'hub.verify_token': 'any-token',
+        'hub.challenge': 'challenge-abc-123',
+      }),
+    )
+    expect(res.status).toBe(403)
+  })
+
+  it('does not require an authenticated session', async () => {
+    // No auth headers or cookies are set — GET still processes.
+    const res = await GET(
+      verificationRequest({
+        'hub.mode': 'subscribe',
+        'hub.verify_token': envToken,
+        'hub.challenge': 'challenge-abc-123',
+      }),
+    )
+    expect(res.status).toBe(200)
   })
 })
