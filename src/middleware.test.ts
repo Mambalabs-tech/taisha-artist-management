@@ -193,6 +193,28 @@ describe("middleware — refreshed auth cookies survive redirects", () => {
   });
 });
 
+describe("middleware — provider callback routes", () => {
+  it("lets Twilio status callbacks reach the signed route without a session", async () => {
+    mockUser = null;
+
+    const res = await middleware(
+      new NextRequest("https://app.test/api/whatsapp/twilio/status"),
+    );
+
+    expect(res.status).toBe(200);
+  });
+
+  it("still requires a session for the WhatsApp config API", async () => {
+    mockUser = null;
+
+    const res = await middleware(
+      new NextRequest("https://app.test/api/whatsapp/config"),
+    );
+
+    expect(res.status).toBe(401);
+  });
+});
+
 describe("middleware — every dashboard route requires a session", () => {
   // Read the route group rather than hard-coding a list, so a new page added
   // under src/app/(dashboard)/ fails here until it is added to

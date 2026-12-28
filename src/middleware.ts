@@ -136,11 +136,14 @@ export async function middleware(request: NextRequest) {
     return withRefreshedCookies(NextResponse.redirect(url));
   }
 
-  // API routes that need auth (not webhooks)
+  // API routes that need auth (not provider webhooks / signed status callbacks).
+  // The status callback verifies X-Twilio-Signature itself, so it must be
+  // reachable without a browser session.
   if (
     !user &&
     request.nextUrl.pathname.startsWith('/api/whatsapp/') &&
-    !request.nextUrl.pathname.includes('/webhook')
+    !request.nextUrl.pathname.includes('/webhook') &&
+    !request.nextUrl.pathname.startsWith('/api/whatsapp/twilio/status')
   ) {
     return withRefreshedCookies(
       NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

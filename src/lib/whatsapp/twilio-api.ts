@@ -106,18 +106,27 @@ export async function twilioSendMessage(
     to?: string;
     from?: string;
     body?: string;
-    error_code?: string | null;
+    error_code?: string | number | null;
     error_message?: string | null;
+    // Twilio HTTP error responses use `code` / `message`.
+    code?: string | number | null;
+    message?: string | null;
   };
 
   if (!res.ok) {
+    const rawCode = response.error_code ?? response.code ?? null;
+    const errorCode =
+      rawCode !== null && rawCode !== undefined && String(rawCode).length > 0
+        ? String(rawCode)
+        : `http_${res.status}`;
     return {
       messageSid: response.sid ?? '',
       status: response.status ?? 'failed',
       to: params.to,
       from: from ?? '',
-      errorCode: response.error_code ?? null,
-      errorMessage: response.error_message ?? `HTTP ${res.status}`,
+      errorCode,
+      errorMessage:
+        response.error_message ?? response.message ?? `HTTP ${res.status}`,
       raw: response,
     };
   }
