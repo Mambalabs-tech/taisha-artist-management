@@ -1,7 +1,7 @@
 # Production Stabilization Report
 
 ## Date
-2026-12-27
+2026-12-27 (updated 2026-12-28)
 
 ## Project
 Taisha Adika Artist Management System (WACRM)
@@ -79,11 +79,13 @@ All 4 JSON files validated as syntactically correct JSON.
 2. On failure (error message mentions `provider` or `column`), retry without the order clause
 3. Use optional chaining (`c?.provider`) when reading the provider field from rows, defaulting to `'meta'` when undefined
 
-**Manual Deployment Step Required:** Migration `084_whatsapp_config_twilio_provider.sql` must be applied to the production Supabase database. The migration is idempotent (`ADD COLUMN IF NOT EXISTS`) and safe to run. It adds:
+**Applied:** Migration `084_whatsapp_config_twilio_provider.sql` is now applied in production. It adds:
 - `provider TEXT NOT NULL DEFAULT 'meta' CHECK (provider IN ('meta', 'twilio'))`
 - Twilio-specific columns: `account_sid`, `auth_token`, `from_number`, `messaging_service_sid`, `environment`
 - Changes `UNIQUE(account_id)` to `UNIQUE(account_id, provider)`
 - Makes Meta-only columns nullable (`phone_number_id`, `waba_id`, `access_token`)
+
+Migration `085_whatsapp_config_active_provider.sql` is also applied in production. It adds `is_active` (backfilled to the existing Meta row), a partial unique index enforcing at most one active provider row per account, a BEFORE trigger that deactivates siblings when a row is activated, and an AFTER DELETE trigger that promotes the best remaining row.
 
 ---
 
@@ -120,17 +122,36 @@ All 4 JSON files validated as syntactically correct JSON.
 
 ## 7. Database Changes
 
-**Migration `084_whatsapp_config_twilio_provider.sql`** already exists in the repository but must be applied to production Supabase. It is additive and idempotent:
+**Migration `084_whatsapp_config_twilio_provider.sql`** and **migration `085_whatsapp_config_active_provider.sql`** are applied to production. Both are additive/idempotent. Migration 085 adds the persisted active-provider flag and single-active invariant:
 
 ```sql
 ALTER TABLE whatsapp_config
-  ADD COLUMN IF NOT EXISTS provider TEXT NOT NULL DEFAULT 'meta'
-  CHECK (provider IN ('meta', 'twilio'));
+  ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT false;
 
--- Plus Twilio-specific columns, constraint changes, and index
+CREATE UNIQUE INDEX IF NOT EXISTS idx_whatsapp_config_one_active_per_account
+  ON whatsapp_config (account_id)
+  WHERE is_active = true;
 ```
 
-Apply via Supabase CLI: `supabase db push` or through the Supabase Dashboard SQL editor.
+Verified in production: `is_active` column exists, both triggers (`trg_whatsapp_config_single_active`, `trg_whatsapp_config_promote_on_delete`) exist, the partial unique index exists, and the existing Meta row has `is_active = true`.
+
+---
+
+## 7a. Twilio Provider Fixes (2026-12-28)
+
+- **Provider-scoped config API** (`/api/whatsapp/config`): GET supports `?provider=meta|twilio` and defaults to the persisted active row; POST handles Twilio credential encryption/reuse of unchanged masked secrets, trimmed from number, strict environment, and sets `is_active = true`; Meta save/reset scoped to the Meta row; DELETE accepts `?provider=` and the delete trigger promotes the remaining provider.
+- **Active provider selection**: `resolveWhatsAppProvider`, outbound `/api/whatsapp/send`, inbox connection check, conversation/contact account-owner resolution, settings overview, and all Meta-only send/broadcast/template/media/health/react paths now resolve the correct row when both providers exist.
+- **Twilio runtime fixes**: replaced Node `Buffer` with `btoa` in Basic auth; send either `MessagingServiceSid` or `From` (never both); fixed Twilio signature canonical URL (`?` duplication) and Cloudflare forwarded host handling; fixed double body read in inbound webhook; status callback now validates `X-Twilio-Signature`, maps Twilio statuses to DB-allowed values, enforces monotonic transitions, and records error fields.
+- **Middleware**: exempted `/api/whatsapp/twilio/status` from browser-session auth so signed Twilio status callbacks reach the route (which verifies the signature itself and returns 403 when missing/invalid).
+- **Settings UI**: per-provider state and health checks; provider cards are equal-height raw buttons (grid layout, `h-full flex-col`, reserved footer, `aria-pressed`, connected indicator); card selection persists `is_active` for admins; reset banner dispatches to the right provider; Meta-only registration/waba details gated to Meta; Twilio test/reset buttons match Meta visibility rules; masked secrets restore on blur and are omitted from saves unless edited.
+- **Twilio API errors**: non-2xx Twilio responses now surface `code`/`message` as `errorCode`/`errorMessage` so failed sends cannot be mistaken for success.
+
+**Live production checks (after deploy):**
+- `GET /settings?tab=whatsapp` → `307` to `/login` when signed out (expected)
+- `GET /api/whatsapp/config` → `401` when signed out (expected)
+- `POST /api/whatsapp/twilio/webhook` unsigned → `200` empty TwiML (ignored safely)
+- `POST /api/whatsapp/twilio/status` unsigned → `403 Forbidden` (signature validation reached)
+- Production `whatsapp_config` currently has only the Meta row (`is_active = true`); no Twilio credentials have been saved yet, so Twilio shows Connected only after an admin saves valid Account SID, Auth Token, and From Number in Settings.
 
 ---
 
@@ -140,7 +161,7 @@ No deployment architecture changes. The project continues to use:
 - OpenNext for Cloudflare Workers (`open-next.config.ts`, `wrangler.jsonc`)
 - `npm run deploy` = `opennextjs-cloudflare build && opennextjs-cloudflare deploy -- --keep-vars`
 
-Deployed version: `b564edb9-2524-477e-b6ad-79b406c53f5c`
+Deployed version: `92e0a6bd-3cd7-4d3e-9898-d33b0fbd198b` (commit `5fa57e0`)
 
 ---
 
@@ -151,19 +172,21 @@ Deployed version: `b564edb9-2524-477e-b6ad-79b406c53f5c`
 | `npx tsc --noEmit` | Pass |
 | `npx vitest run` | 2234 passed, 1 pre-existing failure (unrelated DNS rebinding test in `pinned-fetch.test.ts`) |
 | `npm run build` (OpenNext Cloudflare) | Pass — Worker saved to `.open-next/worker.js` |
-| `npm run deploy` | Pass — Version `b564edb9-2524-477e-b6ad-79b406c53f5c` deployed |
+| `npm run deploy` | Pass — Version `92e0a6bd-3cd7-4d3e-9898-d33b0fbd198b` deployed |
 | JSON validation (all 4 locale files) | Pass |
+| Production migration verification | Pass — migration 084/085 schema, triggers, index, active Meta row confirmed |
+| Production endpoint smoke checks | Pass — config API auth-gated, Twilio status callback returns 403 unsigned, webhook returns TwiML |
 
 ---
 
 ## 10. Remaining Manual Steps
 
-1. **Apply migration `084_whatsapp_config_twilio_provider.sql`** to the production Supabase database. Without this, the `provider` column won't exist and Twilio provider features won't work (though the frontend now gracefully degrades to Meta-only mode).
+1. **Save Twilio credentials** in Settings → WhatsApp → Twilio (Account SID, Auth Token, WhatsApp From Number, optional Messaging Service SID/environment). The production database currently has no Twilio row; saving valid credentials will validate them against Twilio, mark the row connected, and activate it for outbound sends. Configure the shown inbound webhook and status callback URLs in the Twilio Console.
 
-2. **Verify the deployed application** at `https://taisha-artist-management.graphicmastersltd.workers.dev` — check that:
+2. **Verify** at `https://taisha-artist-management.graphicmastersltd.workers.dev`:
    - Dashboard loads without React error #301
-   - WhatsApp settings page (`/settings?tab=whatsapp`) renders without raw translation keys
-   - Meta and Twilio provider selection works
+   - WhatsApp settings page (`/settings?tab=whatsapp`) renders provider cards aligned with no raw translation keys
+   - Twilio save/test shows Connected and Meta details remain intact
    - No 404 errors for static assets or favicon
 
 ---
