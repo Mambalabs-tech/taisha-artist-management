@@ -65,7 +65,7 @@ function twilioBaseUrl(accountSid: string): string {
  */
 function twilioAuthHeader(accountSid: string, authToken: string): string {
   const token = `${accountSid}:${authToken}`;
-  return `Basic ${Buffer.from(token).toString('base64')}`;
+  return `Basic ${btoa(token)}`;
 }
 
 /**
@@ -81,8 +81,13 @@ export async function twilioSendMessage(
 
   const body = new URLSearchParams();
   body.set('To', params.to.startsWith('whatsapp:') ? params.to : `whatsapp:${params.to}`);
-  if (from) body.set('From', from.startsWith('whatsapp:') ? from : `whatsapp:${from}`);
-  if (messagingServiceSid) body.set('MessagingServiceSid', messagingServiceSid);
+  // Twilio rejects a From + MessagingServiceSid pair on the same message:
+  // a Messaging Service owns sender selection, otherwise use From directly.
+  if (messagingServiceSid) {
+    body.set('MessagingServiceSid', messagingServiceSid);
+  } else if (from) {
+    body.set('From', from.startsWith('whatsapp:') ? from : `whatsapp:${from}`);
+  }
   if (params.body) body.set('Body', params.body);
   if (params.mediaUrl) body.set('MediaUrl', params.mediaUrl);
 

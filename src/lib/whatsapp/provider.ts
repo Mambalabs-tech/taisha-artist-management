@@ -131,6 +131,7 @@ export interface WhatsAppConfigRow {
   from_number?: string | null;
   messaging_service_sid?: string | null;
   environment?: 'sandbox' | 'production' | null;
+  is_active?: boolean;
   status: 'connected' | 'disconnected';
   registered_at?: string | null;
   last_registration_error?: string | null;
@@ -161,12 +162,11 @@ export async function resolveWhatsAppProvider(
 
   if (error || !configs || configs.length === 0) return null;
 
-  // Prefer an explicitly connected config. If both Meta and Twilio are
-  // present, pick the one with status='connected'. If both are
-  // connected, Meta wins (preserves existing behaviour for accounts
-  // that only ever used Meta). If neither is connected, pick the first.
+  // Prefer the explicitly active row (migration 085). Fall back to a
+  // connected row, then the first row for legacy data.
+  const active = configs.find((c) => c.is_active === true);
   const connected = configs.find((c) => c.status === 'connected');
-  const config = connected ?? configs[0];
+  const config = active ?? connected ?? configs[0];
   const providerName = (config.provider as WhatsAppProviderName) ?? 'meta';
 
   const provider = createProvider(providerName);

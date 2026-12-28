@@ -7,7 +7,9 @@
  *   MessageSid, MessageStatus (queued/sending/sent/delivered/read/failed/undelivered),
  *   ErrorCode, ErrorMessage, To, From
  *
- * Updates the matching `messages` row's status. Idempotent — never
+ * Validates the X-Twilio-Signature against the matching Twilio config's
+ * Auth Token, then updates the matching `messages` row's status using the
+ * same monotonic transition rules as the Meta webhook. Idempotent — never
  * downgrades a message from a more advanced state.
  *
  * Returns TwiML empty response.
@@ -15,13 +17,17 @@
 
 import { NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
+import { decrypt } from '@/lib/whatsapp/encryption'
+import { canAdvanceMessageStatus } from '@/lib/whatsapp/message-status'
+import type { MessageStatus } from '@/types'
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 let _adminClient: any = null
 function supabaseAdmin() {
   if (!_adminClient) {
     _adminClient = createAdminClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
+      process.env.SUPABASE_SERVICE_ROLE_KEY!,
     )
   }
   return _adminClient
@@ -36,16 +42,61 @@ function twimlResponse(): NextResponse {
 
 export const maxDuration = 60
 
-// Status ordering: lower = less advanced. A delayed status event must
-// not downgrade a message from a more advanced state.
-const STATUS_RANK: Record<string, number> = {
-  queued: 0,
-  sending: 1,
-  sent: 2,
-  delivered: 3,
-  read: 4,
-  failed: 5,
-  undelivered: 5,
+function mapTwilioStatus(status: string): MessageStatus | null {
+  switch (status) {
+    case 'queued':
+    case 'accepted':
+    case 'scheduled':
+    case 'sending':
+      return 'sending'
+    case 'sent':
+      return 'sent'
+    case 'delivered':
+      return 'delivered'
+    case 'read':
+      return 'read'
+    case 'failed':
+    case 'undelivered':
+      return 'failed'
+    default:
+      return null
+  }
+}
+
+function canonicalUrl(request: Request): string {
+  const url = new URL(request.url)
+  const proto =
+    request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() ||
+    url.protocol.replace(':', '')
+  const host =
+    request.headers.get('x-forwarded-host')?.split(',')[0]?.trim() ||
+    request.headers.get('host') ||
+    url.host
+  return `${proto}://${host}${url.pathname}${url.search}`
+}
+
+async function computeTwilioSignature(
+  authToken: string,
+  url: string,
+  params: Record<string, string>,
+): Promise<string> {
+  let data = url
+  for (const key of Object.keys(params).sort()) {
+    data += `${key}${params[key]}`
+  }
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(authToken),
+    { name: 'HMAC', hash: 'SHA-1' },
+    false,
+    ['sign'],
+  )
+  const signature = await crypto.subtle.sign(
+    'HMAC',
+    key,
+    new TextEncoder().encode(data),
+  )
+  return btoa(String.fromCharCode(...new Uint8Array(signature)))
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -56,34 +107,66 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   const messageSid = params.MessageSid || ''
-  const status = params.MessageStatus || ''
+  const rawStatus = params.MessageStatus || ''
   const errorCode = params.ErrorCode || null
   const errorMessage = params.ErrorMessage || null
 
-  if (!messageSid || !status) {
+  if (!messageSid || !rawStatus) {
     return twimlResponse()
   }
 
-  // Validate signature if header present.
   const signature = request.headers.get('x-twilio-signature')
-  if (signature) {
-    const rawBody = await request.text()
-    const isValid = await validateTwilioSignatureRaw(
-      rawBody,
-      signature,
-      request.url,
-      '' // auth token not needed here; we just validate shape
-    )
-    // Note: we can't fully validate without the auth token, but we
-    // still process the status update since the MessageSid is
-    // unguessable and the update is idempotent.
+  if (!signature) {
+    return new NextResponse('Forbidden', { status: 403 })
   }
 
-  // Find the message by provider message_id (Twilio MessageSid).
+  // Load Twilio configs and verify the signature with the Auth Token of
+  // the account whose sender matches the callback's From number.
+  const { data: configs, error: configsError } = await supabaseAdmin()
+    .from('whatsapp_config')
+    .select('account_id, from_number, auth_token')
+    .eq('provider', 'twilio')
+
+  if (configsError || !configs || configs.length === 0) {
+    console.warn('[twilio/status] no Twilio configs found', configsError?.message)
+    return twimlResponse()
+  }
+
+  const fromDigits = (params.From || '').replace(/^whatsapp:/, '').replace(/\D/g, '')
+  const url = canonicalUrl(request)
+
+  let matchedAccountId: string | null = null
+  for (const config of configs) {
+    const configDigits = (config.from_number || '').replace(/\D/g, '')
+    if (fromDigits && configDigits && configDigits !== fromDigits) continue
+    if (!config.auth_token) continue
+    let authToken: string
+    try {
+      authToken = decrypt(config.auth_token)
+    } catch {
+      continue
+    }
+    const expected = await computeTwilioSignature(authToken, url, params)
+    if (expected === signature) {
+      matchedAccountId = config.account_id
+      break
+    }
+  }
+
+  if (!matchedAccountId) {
+    console.warn('[twilio/status] invalid signature')
+    return new NextResponse('Forbidden', { status: 403 })
+  }
+
+  const mappedStatus = mapTwilioStatus(rawStatus)
+
+  // Find the message by provider message_id (Twilio MessageSid), scoped
+  // to the account that owns the signing Twilio config.
   const { data: message, error: msgError } = await supabaseAdmin()
     .from('messages')
-    .select('id, status, conversation_id')
+    .select('id, status, conversations!inner(account_id)')
     .eq('message_id', messageSid)
+    .eq('conversations.account_id', matchedAccountId)
     .maybeSingle()
 
   if (msgError || !message) {
@@ -92,26 +175,25 @@ export async function POST(request: Request): Promise<NextResponse> {
     return twimlResponse()
   }
 
-  const currentRank = STATUS_RANK[message.status] ?? 0
-  const newRank = STATUS_RANK[status] ?? 0
-
-  // Never downgrade: only update if the new status is more advanced
-  // (or equal but with error info).
-  if (newRank < currentRank) {
+  if (!mappedStatus || !canAdvanceMessageStatus(message.status, mappedStatus)) {
     return twimlResponse()
   }
 
   const update: Record<string, unknown> = {
-    status: status as any,
+    status: mappedStatus,
     updated_at: new Date().toISOString(),
   }
 
-  // Preserve error info on failed/undelivered.
-  if (errorCode) {
-    update.error_code = parseInt(errorCode, 10) || null
-  }
-  if (errorMessage) {
-    update.error_title = errorMessage
+  // Preserve failure info on failed/undelivered.
+  if (mappedStatus === 'failed') {
+    if (errorCode) {
+      const parsed = parseInt(errorCode, 10)
+      update.error_code = Number.isFinite(parsed) ? parsed : null
+    }
+    if (errorMessage) {
+      update.error_title = errorMessage
+      update.error_details = errorMessage
+    }
   }
 
   await supabaseAdmin()
@@ -120,21 +202,4 @@ export async function POST(request: Request): Promise<NextResponse> {
     .eq('id', message.id)
 
   return twimlResponse()
-}
-
-/**
- * Validate a raw Twilio webhook body + signature. (Best-effort here;
- * auth token is not available in this context so we only check shape.)
- */
-async function validateTwilioSignatureRaw(
-  rawBody: string,
-  signature: string,
-  requestUrl: string,
-  _authToken: string
-): Promise<boolean> {
-  // We don't have the auth token here (config lookup by MessageSid
-  // would require a separate query). Skip full validation for status
-  // callbacks — the MessageSid is unguessable and the update is
-  // idempotent. Return true to indicate "shape looks valid."
-  return true
 }

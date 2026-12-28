@@ -321,6 +321,8 @@ export interface WhatsAppConfig {
   from_number?: string | null;
   messaging_service_sid?: string | null;
   environment?: 'sandbox' | 'production' | null;
+  /** True for the one provider row that handles outbound sends. Migration 085. */
+  is_active?: boolean;
   status: 'connected' | 'disconnected';
   connected_at?: string;
   /**

@@ -157,11 +157,12 @@ export async function POST(request: Request) {
       )
     }
 
-    // Load the WhatsApp config to determine the active provider.
+    // Load the active WhatsApp config to determine the outbound provider.
     const { data: config, error: configError } = await supabase
       .from('whatsapp_config')
       .select('provider, status')
       .eq('account_id', accountId)
+      .eq('is_active', true)
       .maybeSingle()
 
     if (configError || !config) {

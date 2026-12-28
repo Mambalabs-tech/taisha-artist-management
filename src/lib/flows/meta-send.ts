@@ -37,6 +37,7 @@ export async function loadAccountMetaCredentials(
     .from('whatsapp_config')
     .select('phone_number_id, access_token')
     .eq('account_id', accountId)
+    .eq('provider', 'meta')
     .single()
   if (configErr || !config) {
     throw new Error(t('send.notConfigured'))

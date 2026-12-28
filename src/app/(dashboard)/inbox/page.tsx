@@ -234,6 +234,7 @@ function InboxPageInner() {
         .from("whatsapp_config")
         .select("status")
         .eq("account_id", accountId)
+        .eq("is_active", true)
         .maybeSingle();
 
       setWhatsappConnected(data?.status === "connected");

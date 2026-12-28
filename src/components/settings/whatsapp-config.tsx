@@ -43,6 +43,7 @@ import {
   AccordionContent,
 } from '@/components/ui/accordion';
 import type { WhatsAppConfig as WhatsAppConfigType } from '@/types';
+import { cn } from '@/lib/utils';
 
 const MASKED_TOKEN = '••••••••••••••••';
 
@@ -86,12 +87,18 @@ export function WhatsAppConfig() {
   const [testing, setTesting] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [showToken, setShowToken] = useState(false);
-  const [config, setConfig] = useState<WhatsAppConfigType | null>(null);
-  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>(
-    'unknown'
-  );
-  const [resetReason, setResetReason] = useState<ResetReason>(null);
-  const [statusMessage, setStatusMessage] = useState<string>('');
+  const [configsByProvider, setConfigsByProvider] = useState<
+    Partial<Record<ProviderName, WhatsAppConfigType>>
+  >({});
+  const [connectionByProvider, setConnectionByProvider] = useState<
+    Record<ProviderName, ConnectionStatus>
+  >({ meta: 'unknown', twilio: 'unknown' });
+  const [messageByProvider, setMessageByProvider] = useState<
+    Record<ProviderName, string>
+  >({ meta: '', twilio: '' });
+  const [resetReasonByProvider, setResetReasonByProvider] = useState<
+    Record<ProviderName, ResetReason>
+  >({ meta: null, twilio: null });
   const [statusMeta, setStatusMeta] = useState<MetaErrorMeta | null>(null);
   const [saveFailure, setSaveFailure] = useState<MetaFailure | null>(null);
   const [wabaSubscription, setWabaSubscription] =
@@ -111,6 +118,7 @@ export function WhatsAppConfig() {
   // Twilio form fields
   const [twilioAccountSid, setTwilioAccountSid] = useState('');
   const [twilioAuthToken, setTwilioAuthToken] = useState('');
+  const [twilioAccountSidEdited, setTwilioAccountSidEdited] = useState(false);
   const [twilioFromNumber, setTwilioFromNumber] = useState('');
   const [twilioMessagingServiceSid, setTwilioMessagingServiceSid] =
     useState('');
@@ -127,8 +135,16 @@ export function WhatsAppConfig() {
     null
   );
 
-  const isRegistered = Boolean(config?.registered_at);
-  const lastRegistrationError = config?.last_registration_error ?? null;
+  const metaConfig = configsByProvider.meta ?? null;
+  const twilioConfig = configsByProvider.twilio ?? null;
+  const config = activeProvider === 'twilio' ? twilioConfig : metaConfig;
+  const connectionStatus: ConnectionStatus =
+    connectionByProvider[activeProvider ?? 'meta'];
+  const statusMessage = messageByProvider[activeProvider ?? 'meta'] ?? '';
+  const resetReason = resetReasonByProvider[activeProvider ?? 'meta'] ?? null;
+
+  const isRegistered = Boolean(metaConfig?.registered_at);
+  const lastRegistrationError = metaConfig?.last_registration_error ?? null;
 
   const [verifyingRegistration, setVerifyingRegistration] = useState(false);
   type RegistrationProbe = {
@@ -157,13 +173,20 @@ export function WhatsAppConfig() {
       ? `${window.location.origin}/api/whatsapp/twilio/status`
       : '';
 
-  const providerConnected = (p: ProviderName) => {
-    if (!config) return false;
-    if (p === 'meta') {
-      return connectionStatus === 'connected';
-    }
-    // Twilio: check its own config row (separate row when both exist)
-    return false; // resolved via loadConfig
+  const setProviderConnection = (
+    provider: ProviderName,
+    status: ConnectionStatus
+  ) => {
+    setConnectionByProvider((prev) => ({ ...prev, [provider]: status }));
+  };
+  const setProviderMessage = (provider: ProviderName, message: string) => {
+    setMessageByProvider((prev) => ({ ...prev, [provider]: message }));
+  };
+  const setProviderResetReason = (
+    provider: ProviderName,
+    reason: ResetReason
+  ) => {
+    setResetReasonByProvider((prev) => ({ ...prev, [provider]: reason }));
   };
 
   const fetchConfig = useCallback(async (acctId: string) => {
@@ -182,7 +205,6 @@ export function WhatsAppConfig() {
         error.message.includes('provider') ||
         error.message.includes('column')
       )) {
-        // provider column doesn't exist yet — retry without ordering by it
         console.warn('provider column not found, retrying without order:', error.message);
         ({ data, error } = await supabase
           .from('whatsapp_config')
@@ -194,22 +216,27 @@ export function WhatsAppConfig() {
         console.error('Failed to load config rows:', error);
       }
 
-      // Primary config: prefer connected, else first row.
-      let primary: any = null;
-      if (data && data.length > 0) {
-        primary =
-          data.find((c) => c.status === 'connected') ?? data[0];
-        setConfig(primary as WhatsAppConfigType);
-        setActiveProvider(
-          ((primary?.provider as ProviderName) ?? 'meta') as ProviderName
-        );
-      } else {
-        setConfig(null);
-        setActiveProvider(null);
-      }
+      const rows = (Array.isArray(data) ? data : []) as WhatsAppConfigType[];
+      const metaRow = rows.find((c) => (c.provider ?? 'meta') === 'meta') ?? null;
+      const twilioRow = rows.find((c) => c.provider === 'twilio') ?? null;
+
+      setConfigsByProvider({
+        meta: metaRow ?? undefined,
+        twilio: twilioRow ?? undefined,
+      });
+
+      // Prefer the persisted active row (migration 085), then a connected
+      // row, then the first row.
+      const activeRow =
+        rows.find((c) => c.is_active === true) ??
+        rows.find((c) => c.status === 'connected') ??
+        rows[0] ??
+        null;
+      setActiveProvider(
+        activeRow ? ((activeRow.provider ?? 'meta') as ProviderName) : null
+      );
 
       // Load Meta form fields from the Meta row (if any).
-      const metaRow = data?.find((c) => (c?.provider as string) === 'meta');
       if (metaRow) {
         setPhoneNumberId(metaRow.phone_number_id || '');
         setWabaId(metaRow.waba_id || '');
@@ -228,22 +255,18 @@ export function WhatsAppConfig() {
         setVerifyEdited(false);
       }
 
-      // Load Twilio form fields from the Twilio row (if any).
-      const twilioRow = data?.find((c) => (c?.provider as string) === 'twilio');
+      // Load Twilio form fields from the Twilio row (if any). Stored
+      // secrets render masked; unchanged masked fields are omitted when
+      // saving so the server reuses the encrypted values.
       if (twilioRow) {
-        setTwilioAccountSid(
-          twilioRow.account_sid ? MASKED_TOKEN : ''
-        );
-        setTwilioAuthToken(
-          twilioRow.auth_token ? MASKED_TOKEN : ''
-        );
+        setTwilioAccountSid(twilioRow.account_sid ? MASKED_TOKEN : '');
+        setTwilioAuthToken(twilioRow.auth_token ? MASKED_TOKEN : '');
         setTwilioFromNumber(twilioRow.from_number || '');
-        setTwilioMessagingServiceSid(
-          twilioRow.messaging_service_sid || ''
-        );
+        setTwilioMessagingServiceSid(twilioRow.messaging_service_sid || '');
         setTwilioEnvironment(
           (twilioRow.environment as 'sandbox' | 'production') || 'sandbox'
         );
+        setTwilioAccountSidEdited(false);
         setTwilioTokenEdited(false);
       } else {
         setTwilioAccountSid('');
@@ -251,50 +274,74 @@ export function WhatsAppConfig() {
         setTwilioFromNumber('');
         setTwilioMessagingServiceSid('');
         setTwilioEnvironment('sandbox');
+        setTwilioAccountSidEdited(false);
         setTwilioTokenEdited(false);
       }
 
-      setMirrorMedia(primary?.mirror_inbound_media !== false);
+      setMirrorMedia(metaRow?.mirror_inbound_media !== false);
       setRegistrationProbe(null);
 
-      // Verify health via the API.
-      if (primary) {
-        try {
-          const res = await fetch('/api/whatsapp/config', {
-            method: 'GET',
-          });
-          const payload = await res.json();
+      // Verify each configured provider's health independently so the
+      // status for one never masks the other.
+      const providerRows: Array<[ProviderName, WhatsAppConfigType]> = [];
+      if (metaRow) providerRows.push(['meta', metaRow]);
+      if (twilioRow) providerRows.push(['twilio', twilioRow]);
 
-          if (payload.connected) {
-            setConnectionStatus('connected');
-            setResetReason(null);
-            setStatusMessage('');
-            setStatusMeta(null);
-            setWabaSubscription(payload.waba_subscription ?? null);
-          } else {
-            setConnectionStatus('disconnected');
-            setResetReason(
-              payload.needs_reset
+      const nextConnections: Record<ProviderName, ConnectionStatus> = {
+        meta: 'disconnected',
+        twilio: 'disconnected',
+      };
+      const nextMessages: Record<ProviderName, string> = { meta: '', twilio: '' };
+      const nextReset: Record<ProviderName, ResetReason> = {
+        meta: null,
+        twilio: null,
+      };
+      let metaErrorValue: MetaErrorMeta | null = null;
+      let wabaValue: WabaSubscription | null = null;
+
+      await Promise.all(
+        providerRows.map(async ([provider]) => {
+          try {
+            const res = await fetch(
+              `/api/whatsapp/config?provider=${provider}`,
+              { method: 'GET', cache: 'no-store' }
+            );
+            const payload = await res.json();
+
+            if (payload.connected) {
+              nextConnections[provider] = 'connected';
+              nextReset[provider] = null;
+              nextMessages[provider] = '';
+              if (provider === 'meta') {
+                metaErrorValue = null;
+                wabaValue = payload.waba_subscription ?? null;
+              }
+            } else {
+              nextConnections[provider] = 'disconnected';
+              const reason: ResetReason = payload.needs_reset
                 ? 'token_corrupted'
                 : payload.reason === 'meta_api_error'
                   ? 'meta_api_error'
-                  : null
-            );
-            setStatusMessage(payload.message || '');
-            setStatusMeta(payload.meta ?? null);
-            setWabaSubscription(null);
+                  : null;
+              nextReset[provider] = reason;
+              nextMessages[provider] = payload.message || '';
+              if (provider === 'meta') {
+                metaErrorValue = payload.meta ?? null;
+                wabaValue = null;
+              }
+            }
+          } catch (err) {
+            console.error('Health check failed:', provider, err);
+            nextConnections[provider] = 'disconnected';
           }
-        } catch (err) {
-          console.error('Health check failed:', err);
-          setConnectionStatus('disconnected');
-        }
-      } else {
-        setConnectionStatus('disconnected');
-        setResetReason(null);
-        setStatusMessage('');
-        setStatusMeta(null);
-        setWabaSubscription(null);
-      }
+        })
+      );
+
+      setConnectionByProvider(nextConnections);
+      setMessageByProvider(nextMessages);
+      setResetReasonByProvider(nextReset);
+      setStatusMeta(metaErrorValue);
+      setWabaSubscription(wabaValue);
     } catch (err) {
       console.error('fetchConfig error:', err);
       toast.error(t('loadFailed'));
@@ -320,7 +367,7 @@ export function WhatsAppConfig() {
   // ====================================================================
 
   async function handleToggleMirrorMedia(next: boolean) {
-    if (!config || !accountId || savingMirror) return;
+    if (!metaConfig || !accountId || savingMirror) return;
     const previous = mirrorMedia;
     setMirrorMedia(next);
     setSavingMirror(true);
@@ -328,9 +375,13 @@ export function WhatsAppConfig() {
       const { error } = await supabase
         .from('whatsapp_config')
         .update({ mirror_inbound_media: next })
-        .eq('account_id', accountId);
+        .eq('account_id', accountId)
+        .eq('provider', 'meta');
       if (error) throw new Error(error.message);
-      setConfig({ ...config, mirror_inbound_media: next });
+      setConfigsByProvider((prev) => ({
+        ...prev,
+        meta: prev.meta ? { ...prev.meta, mirror_inbound_media: next } : prev.meta,
+      }));
     } catch (error) {
       console.error('Failed to update media retention setting:', error);
       setMirrorMedia(previous);
@@ -353,7 +404,7 @@ export function WhatsAppConfig() {
       toast.error(t('wabaIdNotNumeric'));
       return;
     }
-    if (!config && (!accessToken.trim() || !tokenEdited)) {
+    if (!metaConfig && (!accessToken.trim() || !tokenEdited)) {
       toast.error(t('accessTokenRequired'));
       return;
     }
@@ -379,7 +430,7 @@ export function WhatsAppConfig() {
         accessToken.trim()
       ) {
         payload.access_token = accessToken.trim();
-      } else if (config) {
+      } else if (metaConfig) {
         toast.error(t('reenterAccessToken'));
         setSaving(false);
         return;
@@ -441,13 +492,16 @@ export function WhatsAppConfig() {
   async function handleTestConnection() {
     try {
       setTesting(true);
-      const res = await fetch('/api/whatsapp/config', { method: 'GET' });
+      const res = await fetch('/api/whatsapp/config?provider=meta', {
+        method: 'GET',
+        cache: 'no-store',
+      });
       const payload = await res.json();
 
       if (payload.connected) {
-        setConnectionStatus('connected');
-        setResetReason(null);
-        setStatusMessage('');
+        setProviderConnection('meta', 'connected');
+        setProviderResetReason('meta', null);
+        setProviderMessage('meta', '');
         setStatusMeta(null);
         setWabaSubscription(payload.waba_subscription ?? null);
         toast.success(
@@ -456,15 +510,16 @@ export function WhatsAppConfig() {
             : t('apiConnectionOk')
         );
       } else {
-        setConnectionStatus('disconnected');
-        setResetReason(
+        setProviderConnection('meta', 'disconnected');
+        setProviderResetReason(
+          'meta',
           payload.needs_reset
             ? 'token_corrupted'
             : payload.reason === 'meta_api_error'
               ? 'meta_api_error'
               : null
         );
-        setStatusMessage(payload.message || '');
+        setProviderMessage('meta', payload.message || '');
         setStatusMeta(payload.meta ?? null);
         setWabaSubscription(null);
         toast.error(payload.message || t('apiConnectionFailed'), {
@@ -473,7 +528,7 @@ export function WhatsAppConfig() {
       }
     } catch (err) {
       console.error('Test connection error:', err);
-      setConnectionStatus('disconnected');
+      setProviderConnection('meta', 'disconnected');
       toast.error(t('connectionTestFailed'));
     } finally {
       setTesting(false);
@@ -510,7 +565,9 @@ export function WhatsAppConfig() {
 
     try {
       setResetting(true);
-      const res = await fetch('/api/whatsapp/config', { method: 'DELETE' });
+      const res = await fetch('/api/whatsapp/config?provider=meta', {
+        method: 'DELETE',
+      });
       const data = await res.json();
 
       if (!res.ok) {
@@ -519,19 +576,23 @@ export function WhatsAppConfig() {
       }
 
       toast.success(t('resetDone'));
-      setConfig(null);
-      setPhoneNumberId('');
-      setWabaId('');
-      setAccessToken('');
-      setVerifyToken('');
-      setTokenEdited(false);
-      setVerifyEdited(false);
-      setConnectionStatus('disconnected');
-      setResetReason(null);
-      setStatusMessage('');
-      setStatusMeta(null);
-      setSaveFailure(null);
-      setWabaSubscription(null);
+      if (accountId) {
+        await fetchConfig(accountId);
+      } else {
+        setConfigsByProvider((prev) => ({ ...prev, meta: undefined }));
+        setPhoneNumberId('');
+        setWabaId('');
+        setAccessToken('');
+        setVerifyToken('');
+        setTokenEdited(false);
+        setVerifyEdited(false);
+        setProviderConnection('meta', 'disconnected');
+        setProviderResetReason('meta', null);
+        setProviderMessage('meta', '');
+        setStatusMeta(null);
+        setSaveFailure(null);
+        setWabaSubscription(null);
+      }
     } catch (err) {
       console.error('Reset error:', err);
       toast.error(t('resetFailed'));
@@ -545,25 +606,39 @@ export function WhatsAppConfig() {
   // ====================================================================
 
   async function handleSaveTwilio() {
-    if (!twilioAccountSid.trim() || !twilioAuthToken.trim() || !twilioFromNumber.trim()) {
-      toast.error(t('whatsappConfig.twilioCredentialsRequired'));
+    const needsSid = !twilioConfig || twilioAccountSidEdited;
+    const needsToken = !twilioConfig || twilioTokenEdited;
+    if (
+      !twilioFromNumber.trim() ||
+      (needsSid &&
+        (!twilioAccountSid.trim() || twilioAccountSid === MASKED_TOKEN)) ||
+      (needsToken &&
+        (!twilioAuthToken.trim() || twilioAuthToken === MASKED_TOKEN))
+    ) {
+      toast.error(t('twilioCredentialsRequired'));
       return;
     }
 
     try {
       setSaving(true);
 
+      const payload: Record<string, unknown> = {
+        provider: 'twilio',
+        from_number: twilioFromNumber.trim(),
+        messaging_service_sid: twilioMessagingServiceSid.trim() || null,
+        environment: twilioEnvironment,
+      };
+      if (!twilioConfig || twilioAccountSidEdited) {
+        payload.account_sid = twilioAccountSid.trim();
+      }
+      if (!twilioConfig || twilioTokenEdited) {
+        payload.auth_token = twilioAuthToken.trim();
+      }
+
       const res = await fetch('/api/whatsapp/config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          provider: 'twilio',
-          account_sid: twilioAccountSid.trim(),
-          auth_token: twilioAuthToken.trim(),
-          from_number: twilioFromNumber.trim(),
-          messaging_service_sid: twilioMessagingServiceSid.trim() || null,
-          environment: twilioEnvironment,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
@@ -587,22 +662,33 @@ export function WhatsAppConfig() {
   async function handleTestTwilioConnection() {
     try {
       setTesting(true);
-      const res = await fetch('/api/whatsapp/config', { method: 'GET' });
+      const res = await fetch('/api/whatsapp/config?provider=twilio', {
+        method: 'GET',
+        cache: 'no-store',
+      });
       const payload = await res.json();
 
       if (payload.connected && payload.provider === 'twilio') {
-        setConnectionStatus('connected');
+        setProviderConnection('twilio', 'connected');
+        setProviderResetReason('twilio', null);
+        setProviderMessage('twilio', '');
         toast.success(
           t('connectedTo', { name: payload.account_sid || 'Twilio' })
         );
       } else {
-        setConnectionStatus('disconnected');
+        setProviderConnection('twilio', 'disconnected');
+        setProviderResetReason(
+          'twilio',
+          payload.needs_reset ? 'token_corrupted' : null
+        );
+        setProviderMessage('twilio', payload.message || '');
         toast.error(payload.message || t('apiConnectionFailed'), {
           duration: 10000,
         });
       }
     } catch (err) {
       console.error('Twilio test connection error:', err);
+      setProviderConnection('twilio', 'disconnected');
       toast.error(t('connectionTestFailed'));
     } finally {
       setTesting(false);
@@ -630,11 +716,19 @@ export function WhatsAppConfig() {
       toast.success(t('resetDone'));
       setTwilioAccountSid('');
       setTwilioAuthToken('');
+      setTwilioAccountSidEdited(false);
       setTwilioFromNumber('');
       setTwilioMessagingServiceSid('');
       setTwilioEnvironment('sandbox');
       setTwilioTokenEdited(false);
-      if (accountId) await fetchConfig(accountId);
+      if (accountId) {
+        await fetchConfig(accountId);
+      } else {
+        setConfigsByProvider((prev) => ({ ...prev, twilio: undefined }));
+        setProviderConnection('twilio', 'disconnected');
+        setProviderResetReason('twilio', null);
+        setProviderMessage('twilio', '');
+      }
     } catch (err) {
       console.error('Twilio reset error:', err);
       toast.error(t('resetFailed'));
@@ -660,6 +754,32 @@ export function WhatsAppConfig() {
   }
 
   const showResetBanner = resetReason === 'token_corrupted';
+
+  async function handleSelectProvider(provider: ProviderName) {
+    setActiveProvider(provider);
+    const row = configsByProvider[provider];
+    if (!row || row.is_active || !accountId || !canEditSettings) return;
+
+    try {
+      const { error } = await supabase
+        .from('whatsapp_config')
+        .update({ is_active: true })
+        .eq('account_id', accountId)
+        .eq('provider', provider);
+      if (error) throw new Error(error.message);
+      setConfigsByProvider((prev) => ({
+        meta: prev.meta
+          ? { ...prev.meta, is_active: provider === 'meta' }
+          : prev.meta,
+        twilio: prev.twilio
+          ? { ...prev.twilio, is_active: provider === 'twilio' }
+          : prev.twilio,
+      }));
+    } catch (err) {
+      console.error('Failed to switch active provider:', err);
+      toast.error(t('saveFailed'));
+    }
+  }
 
   const renderMetaDetails = (meta: MetaErrorMeta) => (
     <div className="mt-2 space-y-0.5 text-[11px] leading-relaxed text-muted-foreground break-all">
@@ -708,7 +828,11 @@ export function WhatsAppConfig() {
                     {statusMessage}
                   </AlertDescription>
                   <Button
-                    onClick={handleReset}
+                    onClick={
+                      activeProvider === 'twilio'
+                        ? handleResetTwilio
+                        : handleReset
+                    }
                     disabled={resetting}
                     size="sm"
                     className="mt-3 bg-amber-600 hover:bg-amber-700 text-white"
@@ -759,58 +883,75 @@ export function WhatsAppConfig() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="grid gap-2 md:grid-cols-2">
-                {/* Meta card */}
-                <Button
-                  variant={
-                    activeProvider === 'meta'
-                      ? 'default'
-                      : 'outline'
-                  }
-                  onClick={() => setActiveProvider('meta')}
-                  className="min-w-0 flex flex-col items-start gap-2 text-left"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Phone className="size-5 shrink-0" />
-                    <span className="font-semibold min-w-0 truncate">
-                      {t('providerMetaName')}
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground line-clamp-2">
-                    {t('providerMetaDesc')}
-                  </p>
-                  {activeProvider === 'meta' && (
-                    <span className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-emerald-100 text-emerald-700">
-                      {t('active')}
-                    </span>
-                  )}
-                </Button>
+              <div className="grid gap-3 md:grid-cols-2 md:items-stretch">
+                {(['meta', 'twilio'] as const).map((provider) => {
+                  const selected = activeProvider === provider;
+                  const providerConfig =
+                    provider === 'meta' ? metaConfig : twilioConfig;
+                  const isConnected =
+                    Boolean(providerConfig) &&
+                    connectionByProvider[provider] === 'connected';
+                  const name =
+                    provider === 'meta'
+                      ? t('providerMetaName')
+                      : t('providerTwilioName');
+                  const description =
+                    provider === 'meta'
+                      ? t('providerMetaDesc')
+                      : t('providerTwilioDesc');
 
-                {/* Twilio card */}
-                <Button
-                  variant={
-                    activeProvider === 'twilio'
-                      ? 'default'
-                      : 'outline'
-                  }
-                  onClick={() => setActiveProvider('twilio')}
-                  className="min-w-0 flex flex-col items-start gap-2 text-left"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Phone className="size-5 shrink-0" />
-                    <span className="font-semibold min-w-0 truncate">
-                      {t('providerTwilioName')}
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground line-clamp-2">
-                    {t('providerTwilioDesc')}
-                  </p>
-                  {activeProvider === 'twilio' && (
-                    <span className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-emerald-100 text-emerald-700">
-                      {t('active')}
-                    </span>
-                  )}
-                </Button>
+                  return (
+                    <button
+                      key={provider}
+                      type="button"
+                      onClick={() => handleSelectProvider(provider)}
+                      aria-pressed={selected}
+                      className={cn(
+                        'flex h-full min-w-0 flex-col items-start gap-2 rounded-lg border p-4 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                        selected
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border bg-background text-foreground hover:bg-muted/50'
+                      )}
+                    >
+                      <span className="flex w-full min-w-0 items-center gap-2">
+                        <Phone className="size-5 shrink-0" />
+                        <span className="font-semibold min-w-0 truncate">
+                          {name}
+                        </span>
+                      </span>
+                      <span
+                        className={cn(
+                          'line-clamp-2 min-h-8 text-xs leading-relaxed',
+                          selected
+                            ? 'text-primary-foreground/80'
+                            : 'text-muted-foreground'
+                        )}
+                      >
+                        {description}
+                      </span>
+                      <span className="mt-auto flex min-h-5 w-full flex-wrap items-center gap-1.5 pt-1 text-xs">
+                        {selected && (
+                          <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-2 py-0.5 text-emerald-700">
+                            {t('active')}
+                          </span>
+                        )}
+                        {isConnected && (
+                          <span
+                            className={cn(
+                              'inline-flex items-center gap-1',
+                              selected
+                                ? 'text-primary-foreground/90'
+                                : 'text-muted-foreground'
+                            )}
+                          >
+                            <CheckCircle2 className="size-3.5 shrink-0" />
+                            {t('credentialsValid')}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
@@ -834,20 +975,25 @@ export function WhatsAppConfig() {
                 ? t('connectedDesc')
                 : statusMessage || t('notConnectedDesc')}
             </AlertDescription>
-            {connectionStatus === 'connected' && wabaSubscription?.checked && (
-              <p className="mt-1 text-xs">
-                {wabaSubscription.subscribed === false
-                  ? t('wabaNotSubscribed')
-                  : wabaSubscription.subscribed === true
-                    ? t('wabaSubscribed')
-                    : wabaSubscription.error}
-              </p>
-            )}
-            {connectionStatus !== 'connected' && statusMeta && renderMetaDetails(statusMeta)}
+            {activeProvider === 'meta' &&
+              connectionStatus === 'connected' &&
+              wabaSubscription?.checked && (
+                <p className="mt-1 text-xs">
+                  {wabaSubscription.subscribed === false
+                    ? t('wabaNotSubscribed')
+                    : wabaSubscription.subscribed === true
+                      ? t('wabaSubscribed')
+                      : wabaSubscription.error}
+                </p>
+              )}
+            {activeProvider === 'meta' &&
+              connectionStatus !== 'connected' &&
+              statusMeta &&
+              renderMetaDetails(statusMeta)}
           </Alert>
 
-          {/* Registration status */}
-          {config && (
+          {/* Registration status (Meta only) */}
+          {activeProvider === 'meta' && metaConfig && (
             <Alert
               className={
                 isRegistered
@@ -891,8 +1037,8 @@ export function WhatsAppConfig() {
                   <span
                     dangerouslySetInnerHTML={{
                       __html: t('subscribedSince', {
-                        date: config.registered_at
-                          ? new Date(config.registered_at).toLocaleString()
+                        date: metaConfig.registered_at
+                          ? new Date(metaConfig.registered_at).toLocaleString()
                           : t('unknownDate'),
                       }),
                     }}
@@ -1201,7 +1347,22 @@ export function WhatsAppConfig() {
                   <Input
                     placeholder={t('twilioAccountSidPlaceholder')}
                     value={twilioAccountSid}
-                    onChange={(e) => setTwilioAccountSid(e.target.value)}
+                    onChange={(e) => {
+                      setTwilioAccountSid(e.target.value);
+                      setTwilioAccountSidEdited(true);
+                    }}
+                    onFocus={() => {
+                      if (twilioAccountSid === MASKED_TOKEN) {
+                        setTwilioAccountSid('');
+                        setTwilioAccountSidEdited(false);
+                      }
+                    }}
+                    onBlur={() => {
+                      if (twilioConfig?.account_sid && !twilioAccountSid.trim()) {
+                        setTwilioAccountSid(MASKED_TOKEN);
+                        setTwilioAccountSidEdited(false);
+                      }
+                    }}
                     className="bg-muted border-border text-foreground placeholder:text-muted-foreground max-w-full"
                   />
                 </div>
@@ -1220,7 +1381,13 @@ export function WhatsAppConfig() {
                       onFocus={() => {
                         if (twilioAuthToken === MASKED_TOKEN) {
                           setTwilioAuthToken('');
-                          setTwilioTokenEdited(true);
+                          setTwilioTokenEdited(false);
+                        }
+                      }}
+                      onBlur={() => {
+                        if (twilioConfig?.auth_token && !twilioAuthToken.trim()) {
+                          setTwilioAuthToken(MASKED_TOKEN);
+                          setTwilioTokenEdited(false);
                         }
                       }}
                       className="bg-muted border-border text-foreground placeholder:text-muted-foreground pr-10 max-w-full"
@@ -1233,6 +1400,11 @@ export function WhatsAppConfig() {
                       {twilioShowToken ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                     </button>
                   </div>
+                  {twilioConfig && !twilioTokenEdited && (
+                    <p className="text-xs text-muted-foreground">
+                      {t('tokenHidden')}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
@@ -1362,7 +1534,7 @@ export function WhatsAppConfig() {
               <Button
                 variant="outline"
                 onClick={handleTestTwilioConnection}
-                disabled={testing}
+                disabled={testing || !twilioConfig}
                 className="border-border text-muted-foreground hover:text-foreground hover:bg-muted"
               >
                 {testing ? (
@@ -1377,24 +1549,26 @@ export function WhatsAppConfig() {
                   </>
                 )}
               </Button>
-              <Button
-                variant="outline"
-                onClick={handleResetTwilio}
-                disabled={resetting}
-                className="border-red-900 text-red-400 hover:text-red-300 hover:bg-red-950/40"
-              >
-                {resetting ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" />
-                    {t('resetting')}
-                  </>
-                ) : (
-                  <>
-                    <RotateCcw className="size-4" />
-                    {t('resetConfig')}
-                  </>
-                )}
-              </Button>
+              {twilioConfig && (
+                <Button
+                  variant="outline"
+                  onClick={handleResetTwilio}
+                  disabled={resetting}
+                  className="border-red-900 text-red-400 hover:text-red-300 hover:bg-red-950/40"
+                >
+                  {resetting ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" />
+                      {t('resetting')}
+                    </>
+                  ) : (
+                    <>
+                      <RotateCcw className="size-4" />
+                      {t('resetConfig')}
+                    </>
+                  )}
+                </Button>
+              )}
             </div>
           </div>
         )}

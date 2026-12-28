@@ -60,11 +60,12 @@ export async function POST(request: Request): Promise<NextResponse> {
     return twimlResponse()
   }
 
-  // Parse form fields.
-  const form = await request.formData()
+  // Parse form fields from the raw body already read for signature
+  // verification. A Request body can only be consumed once, so calling
+  // request.formData() here would throw.
   const params: Record<string, string> = {}
-  for (const [key, value] of form.entries()) {
-    params[key] = typeof value === 'string' ? value : String(value)
+  for (const [key, value] of new URLSearchParams(rawBody).entries()) {
+    params[key] = value
   }
 
   const messageSid = params.MessageSid || ''
@@ -121,19 +122,23 @@ export async function POST(request: Request): Promise<NextResponse> {
   const configOwnerUserId = matchedConfig.user_id
 
   // Validate signature against the matched config's auth token.
+  if (!matchedConfig.auth_token) {
+    console.error('[twilio/webhook] matched config has no auth token')
+    return twimlResponse()
+  }
   let authToken: string
   try {
     const { decrypt } = await import('@/lib/whatsapp/encryption')
-    authToken = decrypt(matchedConfig.auth_token!)
+    authToken = decrypt(matchedConfig.auth_token)
   } catch {
     console.error('[twilio/webhook] failed to decrypt auth token')
     return twimlResponse()
   }
 
   const isValid = await validateTwilioSignature(
-    rawBody,
+    params,
     signature,
-    request.url,
+    canonicalRequestUrl(request),
     authToken
   )
 
@@ -383,26 +388,32 @@ export async function POST(request: Request): Promise<NextResponse> {
 }
 
 /**
+ * Build the externally visible URL Twilio signed. Cloudflare forwards
+ * the original scheme/host via x-forwarded-* headers.
+ */
+function canonicalRequestUrl(request: Request): string {
+  const url = new URL(request.url)
+  const proto =
+    request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() ||
+    url.protocol.replace(':', '')
+  const host =
+    request.headers.get('x-forwarded-host')?.split(',')[0]?.trim() ||
+    request.headers.get('host') ||
+    url.host
+  return `${proto}://${host}${url.pathname}${url.search}`
+}
+
+/**
  * Validate a Twilio webhook signature (HMAC-SHA1 over the full URL +
  * sorted POST parameters, keyed by the Auth Token).
  */
 async function validateTwilioSignature(
-  rawBody: string,
+  params: Record<string, string>,
   signature: string,
   requestUrl: string,
   authToken: string
 ): Promise<boolean> {
   try {
-    // Parse form body from raw string.
-    const params: Record<string, string> = {}
-    for (const pair of rawBody.split('&')) {
-      const eq = pair.indexOf('=')
-      if (eq === -1) continue
-      const key = decodeURIComponent(pair.slice(0, eq))
-      const value = decodeURIComponent(pair.slice(eq + 1))
-      params[key] = value
-    }
-
     const sortedKeys = Object.keys(params).sort()
     let data = requestUrl
     for (const key of sortedKeys) {
