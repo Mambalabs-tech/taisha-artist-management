@@ -3,7 +3,6 @@ import {
   Shield,
   UserCog,
   UserIcon,
-  Users,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -31,15 +30,15 @@ export const ROLE_META: Record<
   },
   admin: {
     icon: Shield,
-    label: 'admin',
+    label: 'manager',
     variant: 'admin',
     className: 'border-primary/40 bg-primary/10 text-primary',
   },
   manager: {
-    icon: Users,
+    icon: Shield,
     label: 'manager',
-    variant: 'ok',
-    className: 'border-blue-500/40 bg-blue-500/10 text-blue-300',
+    variant: 'admin',
+    className: 'border-primary/40 bg-primary/10 text-primary',
   },
   agent: {
     icon: UserCog,

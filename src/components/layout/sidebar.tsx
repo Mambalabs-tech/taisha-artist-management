@@ -57,9 +57,9 @@ const ROLE_CHIP: Record<
     className: 'border-primary/40 bg-primary/10 text-primary',
   },
   manager: {
-    icon: Users,
-    labelKey: 'roleManager',
-    className: 'border-blue-500/40 bg-blue-500/10 text-blue-300',
+    icon: Shield,
+    labelKey: 'roleAdmin',
+    className: 'border-primary/40 bg-primary/10 text-primary',
   },
   agent: {
     icon: UserCog,

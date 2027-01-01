@@ -40,7 +40,7 @@
     "unreadConversations": "읽지 않은 대화 {count}건",
     "unreadNotifications": "읽지 않은 알림 {count}건",
     "roleOwner": "소유자",
-    "roleAdmin": "관리자",
+    "roleAdmin": "매니저",
     "roleManager": "매니저",
     "roleAgent": "상담원",
     "roleViewer": "뷰어",

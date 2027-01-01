@@ -40,7 +40,7 @@
     "unreadConversations": "{count} unread {count, plural, =1 {conversation} other {conversations}}",
     "unreadNotifications": "{count} unread {count, plural, =1 {notification} other {notifications}}",
     "roleOwner": "Owner",
-    "roleAdmin": "Admin",
+    "roleAdmin": "Manager",
     "roleManager": "Manager",
     "roleAgent": "Agent",
     "roleViewer": "Viewer",

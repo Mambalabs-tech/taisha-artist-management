@@ -40,7 +40,7 @@
     "unreadConversations": "{count} {count, plural, =1 {conversa não lida} other {conversas não lidas}}",
     "unreadNotifications": "{count} {count, plural, =1 {notificação não lida} other {notificações não lidas}}",
     "roleOwner": "Proprietário",
-    "roleAdmin": "Administrador",
+    "roleAdmin": "Gerente",
     "roleManager": "Gerente",
     "roleAgent": "Agente",
     "roleViewer": "Visualizador",
