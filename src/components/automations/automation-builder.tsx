@@ -34,6 +34,7 @@ import {
   MousePointerClick,
   List,
   Sparkles,
+  Pencil,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -662,6 +663,7 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
   const [saving, setSaving] = useState(false)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [aiDialogOpen, setAiDialogOpen] = useState(false)
+  const [aiDialogMode, setAiDialogMode] = useState<"create" | "edit">("create")
 
   function patchTop<K extends keyof BuilderInitial>(key: K, value: BuilderInitial[K]) {
     setState((s) => ({ ...s, [key]: value }))
@@ -751,6 +753,10 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
     toast.success(t("toasts.aiGenerated"))
   }
 
+  const aiStepCount = state.steps.length
+  const aiButtonLabel = aiStepCount > 0 ? t("aiAssistant.editWithAI") : t("aiAssistant.createWithAI")
+  const aiIcon = aiStepCount > 0 ? <Pencil className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />
+
   return (
     <div className="fixed inset-0 flex flex-col bg-background">
       {/* Top bar. At sub-sm widths the "Active" label is hidden and the
@@ -781,15 +787,18 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
         </div>
         <Button
           type="button"
-          onClick={() => setAiDialogOpen(true)}
+          onClick={() => {
+            setAiDialogMode(aiStepCount > 0 ? "edit" : "create")
+            setAiDialogOpen(true)
+          }}
           disabled={saving}
           variant="outline"
           size="sm"
           className="hidden sm:flex items-center gap-2"
-          aria-label={t("aiAssistant.createWithAI")}
+          aria-label={aiStepCount > 0 ? t("aiAssistant.editWithAI") : t("aiAssistant.createWithAI")}
         >
-          <Sparkles className="h-3.5 w-3.5" />
-          {t("aiAssistant.createWithAI")}
+          {aiIcon}
+          {aiButtonLabel}
         </Button>
         <Button
           onClick={save}
@@ -832,6 +841,8 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
         open={aiDialogOpen}
         onOpenChange={setAiDialogOpen}
         onGenerate={handleAiGenerate}
+        mode={aiDialogMode}
+        currentAutomation={aiStepCount > 0 ? state : undefined}
       />
     </div>
   )
