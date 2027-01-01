@@ -33,6 +33,7 @@ import {
   ArrowUp,
   MousePointerClick,
   List,
+  Sparkles,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -72,6 +73,7 @@ import {
   type StepPath,
 } from "@/lib/automations/builder-tree"
 import { cn } from "@/lib/utils"
+import { AIAutomationAssistant } from "./ai-automation-assistant"
 import {
   Select,
   SelectContent,
@@ -659,6 +661,7 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
   const [state, setState] = useState<BuilderInitial>(initial)
   const [saving, setSaving] = useState(false)
   const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [aiDialogOpen, setAiDialogOpen] = useState(false)
 
   function patchTop<K extends keyof BuilderInitial>(key: K, value: BuilderInitial[K]) {
     setState((s) => ({ ...s, [key]: value }))
@@ -739,6 +742,15 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
     }
   }
 
+  function handleAiGenerate(generated: BuilderInitial) {
+    setState({
+      ...generated,
+      is_active: false,
+    })
+    setAiDialogOpen(false)
+    toast.success(t("toasts.aiGenerated"))
+  }
+
   return (
     <div className="fixed inset-0 flex flex-col bg-background">
       {/* Top bar. At sub-sm widths the "Active" label is hidden and the
@@ -767,6 +779,18 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
             aria-label={t("activeAria")}
           />
         </div>
+        <Button
+          type="button"
+          onClick={() => setAiDialogOpen(true)}
+          disabled={saving}
+          variant="outline"
+          size="sm"
+          className="hidden sm:flex items-center gap-2"
+          aria-label={t("aiAssistant.createWithAI")}
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          {t("aiAssistant.createWithAI")}
+        </Button>
         <Button
           onClick={save}
           disabled={saving}
@@ -803,6 +827,12 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
           </ResourcesProvider>
         </div>
       </div>
+
+      <AIAutomationAssistant
+        open={aiDialogOpen}
+        onOpenChange={setAiDialogOpen}
+        onGenerate={handleAiGenerate}
+      />
     </div>
   )
 }

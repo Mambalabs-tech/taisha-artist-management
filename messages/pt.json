@@ -1866,11 +1866,24 @@
       "saveDraft": "Salvar rascunho",
       "untitled": "Automação sem título",
       "backToAutomations": "Voltar às automações",
+      "aiAssistant": {
+        "title": "Criar automação com IA",
+        "subtitle": "Descreva o que deseja que a automação faça e a IA criará o gatilho e as etapas para você.",
+        "describeLabel": "Descreva sua automação",
+        "describeHint": "Ex: \"Quando um novo cliente nos enviar uma mensagem, envie uma mensagem de boas-vindas, espere 2 horas e então pergunte como foi a sessão.\"",
+        "placeholder": "Descreva a automação que deseja criar…",
+        "createWithAI": "Criar com IA",
+        "generate": "Gerar",
+        "cancel": "Cancelar",
+        "generateFailed": "Falha ao gerar automação",
+        "untitled": "Automação sem título"
+      },
       "toasts": {
         "saved": "Automação salva",
         "created": "Automação criada",
         "saveFailed": "Falha ao salvar",
-        "issueAt": "em {path}"
+        "issueAt": "em {path}",
+        "aiGenerated": "Automação gerada por IA — revise e salve"
       },
       "tags": {
         "select": "Selecione uma tag…",
@@ -2180,6 +2193,18 @@
           "label": "Fim",
           "blurb": "Encerra o fluxo"
         }
+      },
+      "aiAssistant": {
+        "title": "Criar fluxo com IA",
+        "subtitle": "Descreva o fluxo de conversa que deseja e a IA criará os nós para você.",
+        "describeLabel": "Descreva seu fluxo",
+        "describeHint": "Ex: quando o cliente disser 'oi', envie uma mensagem de boas-vindas com botões para Suporte, Vendas e Cobrança. Roteie cada escolha para o atendente certo.",
+        "placeholder": "Descreva o fluxo que deseja criar…",
+        "createWithAI": "Criar com IA",
+        "generate": "Gerar",
+        "cancel": "Cancelar",
+        "generateFailed": "Falha ao gerar fluxo",
+        "untitled": "Fluxo sem título"
       }
     },
     "validation": {
@@ -2900,6 +2925,19 @@
       "handoffTo": "Transferir para",
       "handoffToDesc": "Quando o bot não consegue ajudar — ou atinge o limite de respostas — ele pausa e encaminha a conversa para aqui, com uma breve nota do que aconteceu.",
       "handoffQueue": "Fila sem atribuição (qualquer agente pode assumir)",
+      "escalationTo": "Escalar para humano no WhatsApp",
+      "escalationToDesc": "Quando a IA entregar ou atingir o limite de respostas, envie um alerta do WhatsApp para o(a) responsável e/ou gerentes com um resumo da conversa.",
+      "notifyManagers": "Notificar gerentes na escalação",
+      "notifyManagersDesc": "Enviar alerta do WhatsApp para todos os administradores/produtores quando a IA precisar de revisão humana.",
+      "notifyAssistantManagers": "Notificar assistentes gerentes na escalação",
+      "notifyAssistantManagersDesc": "Enviar alerta do WhatsApp também para assistentes gerentes.",
+      "escalationRoles": "Escalar para cargos",
+      "escalationRolesDesc": "Roteamento baseado em cargo: combine o problema com um departamento (ex. engenharia de som) e notifique os agentes desse cargo.",
+      "escalationRolesHint": "Insira nomes de cargo separados por vírgula (ex: agent). Deixe vazio para notificar apenas o(a) responsável pela entrega e gerentes.",
+      "roleOwner": "Proprietário",
+      "roleAdmin": "Admin / Gerente",
+      "roleAgent": "Agente",
+      "roleViewer": "Visualizador",
       "remove": "Remover",
       "save": "Salvar",
       "missingModel": "Informe o nome de um modelo.",
@@ -3639,6 +3677,8 @@
       "templatePromptRequired": "Descreva o modelo que deseja criar.",
       "templatePromptTooLong": "A descrição é muito longa (máx. {max} caracteres).",
       "templateGenerateFailed": "Não foi possível gerar um modelo. Tente novamente.",
+      "automationDescriptionRequired": "Descreva a automação que deseja criar.",
+      "automationDescriptionTooLong": "A descrição é muito longa (máx. {max} caracteres).",
       "noMessages": "Ainda não há mensagens para gerar um rascunho.",
       "messagesRequired": "messages é obrigatório",
       "sendMessageToTest": "Envie uma mensagem para testar o agente.",

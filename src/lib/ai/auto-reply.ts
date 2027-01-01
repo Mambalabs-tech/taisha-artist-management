@@ -7,12 +7,14 @@ import { buildSystemPrompt } from './defaults'
 import { buildHandoffSummary } from './handoff'
 import { logAiUsage } from './usage'
 import { latestUserMessage } from './query'
+import { escalateConversation } from './escalation'
 import {
   engineSendText,
   loadAccountMetaCredentials,
 } from '@/lib/flows/meta-send'
 import { sendTypingIndicator } from '@/lib/whatsapp/meta-api'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
+import { fetchAccountMembers } from '@/lib/account/members'
 
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
@@ -91,7 +93,26 @@ export async function dispatchInboundToAiReply(
     if (conv.ai_autoreply_disabled) return // handed off / turned off here
     // Cheap early-out; the authoritative cap check is the atomic claim
     // below (this read can race a concurrent inbound).
-    if (conv.ai_reply_count >= config.autoReplyMaxPerConversation) return
+    if (conv.ai_reply_count >= config.autoReplyMaxPerConversation) {
+      // Reply cap reached — escalate so a human takes over.
+      const members = await fetchAccountMembers()
+      void escalateConversation({
+        accountId,
+        conversationId,
+        contactId,
+        contactName: undefined,
+        reason: `AI reply cap reached (${config.autoReplyMaxPerConversation} per conversation) — needs human review`,
+        handoffAgentId: config.handoffAgentId,
+        config: {
+          escalationEnabled: config.escalationEnabled,
+          notifyManagers: config.notifyManagers,
+          notifyAssistantManagers: config.notifyAssistantManagers,
+          escalationRoles: config.escalationRoles,
+        },
+        members,
+      })
+      return
+    }
 
     const messages = await buildConversationContext(db, conversationId)
     if (messages.length === 0) return
@@ -109,6 +130,22 @@ export async function dispatchInboundToAiReply(
       console.warn(
         `[ai auto-reply] account ${accountId} hit the per-account rate limit — skipping this inbound.`,
       )
+      const members = await fetchAccountMembers()
+      void escalateConversation({
+        accountId,
+        conversationId,
+        contactId,
+        contactName: undefined,
+        reason: 'AI account rate limit reached — needs human review',
+        handoffAgentId: config.handoffAgentId,
+        config: {
+          escalationEnabled: config.escalationEnabled,
+          notifyManagers: config.notifyManagers,
+          notifyAssistantManagers: config.notifyAssistantManagers,
+          escalationRoles: config.escalationRoles,
+        },
+        members,
+      })
       return
     }
 
@@ -181,6 +218,26 @@ export async function dispatchInboundToAiReply(
           .eq('id', conversationId)
           .is('assigned_agent_id', null)
       }
+
+      // Escalation: send WhatsApp alert to assignee and/or managers so a
+      // human picks this up even when no one is on the platform.
+      // Best-effort — never throws.
+      const members = await fetchAccountMembers()
+      void escalateConversation({
+        accountId,
+        conversationId,
+        contactId,
+        contactName: undefined, // fetched lazily inside escalate if needed
+        reason: handoff ? 'AI handed off — could not confidently help' : 'AI returned empty reply',
+        handoffAgentId: config.handoffAgentId,
+        config: {
+          escalationEnabled: config.escalationEnabled,
+          notifyManagers: config.notifyManagers,
+          notifyAssistantManagers: config.notifyAssistantManagers,
+          escalationRoles: config.escalationRoles,
+        },
+        members,
+      })
       return
     }
 

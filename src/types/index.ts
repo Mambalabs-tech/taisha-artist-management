@@ -18,6 +18,10 @@ export interface Profile {
   full_name: string;
   email: string;
   avatar_url?: string;
+  /** WhatsApp-enabled phone number (E.164) for AI escalation alerts. Migration 086. */
+  phone_number?: string | null;
+  /** Staff specialty/department for role-based escalation routing. Migration 086. */
+  department?: string | null;
   /**
    * Legacy free-form role column from migration 001. Never read
    * by the app since 017_account_sharing.sql introduced the typed
@@ -78,6 +82,10 @@ export interface AccountMember {
   role: AccountRole;
   artist_workspace_role: ArtistWorkspaceRole;
   joined_at: string;
+  /** WhatsApp-enabled phone number (E.164) for AI escalation alerts. Migration 086. */
+  phone_number?: string | null;
+  /** Staff specialty/department for role-based escalation routing. Migration 086. */
+  department?: string | null;
 }
 
 /**

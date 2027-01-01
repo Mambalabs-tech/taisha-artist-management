@@ -103,6 +103,15 @@ export async function POST(request: Request) {
     if (!Number.isFinite(maxPer)) maxPer = 3
     maxPer = Math.min(20, Math.max(1, Math.floor(maxPer)))
 
+    // Escalation settings (migration 086)
+    const escalationEnabled = body.escalation_enabled === true
+    const notifyManagers = body.notify_managers !== false
+    const notifyAssistantManagers = body.notify_assistant_managers !== false
+    const rawEscalationRoles = body.escalation_roles
+    const escalationRoles: string[] = Array.isArray(rawEscalationRoles)
+      ? rawEscalationRoles.filter((r: unknown) => typeof r === 'string')
+      : []
+
     // Handoff routing target for auto-reply. A non-empty string must be a
     // member of this account (else the conversation would be assigned to a
     // stranger); an empty string / null means "leave unassigned" (the
@@ -192,6 +201,10 @@ export async function POST(request: Request) {
           autoReplyMaxPerConversation: maxPer,
           handoffAgentId: null,
           embeddingsApiKey: null,
+          escalationEnabled,
+          notifyManagers,
+          notifyAssistantManagers,
+          escalationRoles,
         })
       } catch (err) {
         if (err instanceof AiError) {
@@ -231,6 +244,10 @@ export async function POST(request: Request) {
       is_active: isActive,
       auto_reply_enabled: autoReplyEnabled,
       auto_reply_max_per_conversation: maxPer,
+      escalation_enabled: escalationEnabled,
+      notify_managers: notifyManagers,
+      notify_assistant_managers: notifyAssistantManagers,
+      escalation_roles: escalationRoles,
     }
     // Only touch the handoff target when the form actually sent the field,
     // so a partial save (e.g. flipping a toggle) doesn't wipe it.

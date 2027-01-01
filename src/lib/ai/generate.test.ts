@@ -19,6 +19,10 @@ function config(overrides: Partial<AiConfig> = {}): AiConfig {
     autoReplyMaxPerConversation: 3,
     handoffAgentId: null,
     embeddingsApiKey: null,
+    escalationEnabled: false,
+    notifyManagers: true,
+    notifyAssistantManagers: true,
+    escalationRoles: [],
     ...overrides,
   }
 }

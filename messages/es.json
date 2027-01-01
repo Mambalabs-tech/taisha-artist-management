@@ -1866,11 +1866,24 @@
       "saveDraft": "Guardar borrador",
       "untitled": "Automatización sin título",
       "backToAutomations": "Volver a automatizaciones",
+      "aiAssistant": {
+        "title": "Crear automatización con IA",
+        "subtitle": "Describe lo que quieres que haga tu automatización y la IA construirá el disparador y los pasos por ti.",
+        "describeLabel": "Describe tu automatización",
+        "describeHint": "p. ej. \"Cuando un contacto nuevo nos mensaje, envía un mensaje de bienvenida, espera 2 horas y luego pregúntale cómo estuvo su sesión.\"",
+        "placeholder": "Describe la automatización que quieres construir…",
+        "createWithAI": "Crear con IA",
+        "generate": "Generar",
+        "cancel": "Cancelar",
+        "generateFailed": "Error al generar la automatización",
+        "untitled": "Automatización sin título"
+      },
       "toasts": {
         "saved": "Automatización guardada",
         "created": "Automatización creada",
         "saveFailed": "Error al guardar",
-        "issueAt": "en {path}"
+        "issueAt": "en {path}",
+        "aiGenerated": "Automatización generada por IA — revisa y guarda"
       },
       "tags": {
         "select": "Selecciona una etiqueta…",
@@ -2180,6 +2193,18 @@
           "label": "Fin",
           "blurb": "Termina el flujo"
         }
+      },
+      "aiAssistant": {
+        "title": "Crear flujo con IA",
+        "subtitle": "Describe el flujo de conversación que quieres y la IA construirá los nodos por ti.",
+        "describeLabel": "Describe tu flujo",
+        "describeHint": "p. ej. \"Cuando un cliente diga 'hola', envía un mensaje de bienvenida con botones para Soporte, Ventas y Facturación. Enruta cada opción al agente correspondiente.\"",
+        "placeholder": "Describe el flujo que quieres construir…",
+        "createWithAI": "Crear con IA",
+        "generate": "Generar",
+        "cancel": "Cancelar",
+        "generateFailed": "Error al generar el flujo",
+        "untitled": "Flujo sin título"
       }
     },
     "validation": {
@@ -2900,6 +2925,19 @@
       "handoffTo": "Derivar a",
       "handoffToDesc": "Cuando el bot no puede ayudar, o alcanza el límite de respuestas, se pausa y dirige el chat aquí, con una breve nota de lo que pasó.",
       "handoffQueue": "Cola sin asignar (cualquier agente puede tomarlo)",
+      "escalationTo": "Escalar a humano por WhatsApp",
+      "escalationToDesc": "Cuando la IA derive o alcance el límite de respuestas, envía una alerta de WhatsApp al asignado y/o a los gerentes con un resumen de la conversación.",
+      "notifyManagers": "Notificar a gerentes en escalaciones",
+      "notifyManagersDesc": "Envía una alerta de WhatsApp a todos los admins/propietarios cuando la IA necesite revisión humana.",
+      "notifyAssistantManagers": "Notificar a subgerentes en escalaciones",
+      "notifyAssistantManagersDesc": "Envía una alerta de WhatsApp también a los subgerentes.",
+      "escalationRoles": "Escalar a roles",
+      "escalationRolesDesc": "Enrutamiento por rol: iguala el problema a un departamento (ej. ingeniería de sonido) y notifica a agentes con ese rol.",
+      "escalationRolesHint": "Ingresa los nombres de rol separados por comas (por ejemplo: agent). Déjalo vacío para notificar solo al objetivo de deriva y a los gerentes.",
+      "roleOwner": "Propietario",
+      "roleAdmin": "Admin / Gerente",
+      "roleAgent": "Agente",
+      "roleViewer": "Espectador",
       "remove": "Quitar",
       "save": "Guardar",
       "missingModel": "Ingresa el nombre de un modelo.",
@@ -3639,6 +3677,8 @@
       "templatePromptRequired": "Describe la plantilla que quieres crear.",
       "templatePromptTooLong": "La descripción es demasiado larga (máx. {max} caracteres).",
       "templateGenerateFailed": "No se pudo generar una plantilla. Inténtalo de nuevo.",
+      "automationDescriptionRequired": "Describe la automatización que quieres construir.",
+      "automationDescriptionTooLong": "La descripción es demasiado larga (máx. {max} caracteres).",
       "noMessages": "Aún no hay mensajes para generar un borrador.",
       "messagesRequired": "messages es obligatorio",
       "sendMessageToTest": "Envía un mensaje para probar el agente.",

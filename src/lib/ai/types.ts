@@ -31,6 +31,19 @@ export interface AiConfig {
    *  knowledge base is embedded and semantic retrieval turns on; when
    *  null, retrieval falls back to lexical full-text search. */
   embeddingsApiKey: string | null
+  // ------------------------------------------------------------------
+  // Escalation (migration 086)
+  // ------------------------------------------------------------------
+  /** When true, AI auto-reply handoffs also send a WhatsApp alert to the
+   *  assignee and/or managers. */
+  escalationEnabled: boolean
+  /** When true, every admin/owner gets a WhatsApp alert on any escalation. */
+  notifyManagers: boolean
+  /** When true, assistant managers (admin role) get alerts too. */
+  notifyAssistantManagers: boolean
+  /** Array of account roles that receive escalation alerts by department
+   *  match. e.g. ["agent"] routes to agents in the matching department. */
+  escalationRoles: string[]
 }
 
 /** A single conversation turn in the shape both providers accept. */

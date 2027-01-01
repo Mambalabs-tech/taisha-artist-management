@@ -78,6 +78,11 @@ export function AiConfig() {
   // Empty string = leave unassigned (shared queue).
   const [handoffAgentId, setHandoffAgentId] = useState('');
   const [members, setMembers] = useState<AccountMember[]>([]);
+  // Escalation settings (migration 086)
+  const [escalationEnabled, setEscalationEnabled] = useState(false);
+  const [notifyManagers, setNotifyManagers] = useState(true);
+  const [notifyAssistantManagers, setNotifyAssistantManagers] = useState(true);
+  const [escalationRoles, setEscalationRoles] = useState<string[]>([]);
 
   // Guard keyed on the account (not a bare boolean) so an in-place
   // account switch — ownership transfer, multi-account membership —
@@ -104,6 +109,10 @@ export function AiConfig() {
         setAutoReplyEnabled(data.auto_reply_enabled);
         setMaxPerConversation(data.auto_reply_max_per_conversation ?? 3);
         setHandoffAgentId(data.handoff_agent_id ?? '');
+        setEscalationEnabled(Boolean(data.escalation_enabled));
+        setNotifyManagers(data.notify_managers !== false);
+        setNotifyAssistantManagers(data.notify_assistant_managers !== false);
+        setEscalationRoles(Array.isArray(data.escalation_roles) ? data.escalation_roles : []);
         setHasStoredKey(Boolean(data.has_key));
         setApiKey(data.has_key ? MASKED_KEY : '');
         setKeyEdited(false);
@@ -157,6 +166,10 @@ export function AiConfig() {
     auto_reply_enabled: autoReplyEnabled,
     auto_reply_max_per_conversation: maxPerConversation,
     handoff_agent_id: handoffAgentId || null,
+    escalation_enabled: escalationEnabled,
+    notify_managers: notifyManagers,
+    notify_assistant_managers: notifyAssistantManagers,
+    escalation_roles: escalationRoles,
   });
 
   const handleTest = async () => {
@@ -518,6 +531,91 @@ export function AiConfig() {
                 </SelectContent>
               </Select>
             </div>
+
+            {/* Escalation settings */}
+            <div className="space-y-2">
+              <Label htmlFor="ai-escalation">{t('escalationTo')}</Label>
+              <p className="text-xs text-muted-foreground">
+                {t('escalationToDesc')}
+              </p>
+              <Switch
+                id="ai-escalation"
+                checked={escalationEnabled}
+                onCheckedChange={setEscalationEnabled}
+                disabled={disabled || !autoReplyEnabled}
+              />
+            </div>
+
+            {escalationEnabled && (
+              <div className="space-y-3 pt-2">
+                <div className="flex items-center justify-between gap-4 rounded-md border border-border p-3">
+                  <div>
+                    <Label htmlFor="ai-escalate-managers">{t('notifyManagers')}</Label>
+                    <p className="text-xs text-muted-foreground">
+                      {t('notifyManagersDesc')}
+                    </p>
+                  </div>
+                  <Switch
+                    id="ai-escalate-managers"
+                    checked={notifyManagers}
+                    onCheckedChange={setNotifyManagers}
+                    disabled={disabled}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between gap-4 rounded-md border border-border p-3">
+                  <div>
+                    <Label htmlFor="ai-escalate-assist-managers">{t('notifyAssistantManagers')}</Label>
+                    <p className="text-xs text-muted-foreground">
+                      {t('notifyAssistantManagersDesc')}
+                    </p>
+                  </div>
+                  <Switch
+                    id="ai-escalate-assist-managers"
+                    checked={notifyAssistantManagers}
+                    onCheckedChange={setNotifyAssistantManagers}
+                    disabled={disabled}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="ai-escalation-roles">{t('escalationRoles')}</Label>
+                  <p className="text-xs text-muted-foreground">
+                    {t('escalationRolesDesc')}
+                  </p>
+                  <Select
+                    id="ai-escalation-roles"
+                    value={escalationRoles.join(',')}
+                    onValueChange={(v) =>
+                      setEscalationRoles(
+                        (v ?? '')
+                          .split(',')
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                      )
+                    }
+                    disabled={disabled}
+                  >
+                    <SelectTrigger id="ai-escalation-roles">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="owner">{t('roleOwner')}</SelectItem>
+                      <SelectItem value="admin">{t('roleAdmin')}</SelectItem>
+                      <SelectItem value="agent">{t('roleAgent')}</SelectItem>
+                      <SelectItem value="viewer">{t('roleViewer')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="rounded-md border border-border bg-muted/50 p-3 text-xs text-muted-foreground">
+                  {t('escalationRolesHint', {
+                    example:
+                      'Set to "agent" to route escalations to agents whose department matches the issue (e.g. sound engineering). Leave empty to notify only the handoff target and managers.',
+                  })}
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 
