@@ -23,6 +23,84 @@ import {
 import { persistBotMessage } from '@/lib/whatsapp/engine-send'
 import { resolveContactSendTarget } from '@/lib/whatsapp/wa-identity'
 
+/**
+ * Send a customer-facing WhatsApp message (Meta or Twilio) and persist it
+ * as a bot message. Used for escalation/handoff notifications so the
+ * customer always hears back — never silence.
+ */
+async function sendCustomerMessage({
+  db,
+  accountId,
+  configOwnerUserId,
+  conversationId,
+  contactId,
+  text,
+}: {
+  db: ReturnType<typeof supabaseAdmin>
+  accountId: string
+  configOwnerUserId: string
+  conversationId: string
+  contactId: string
+  text: string
+}): Promise<void> {
+  const { data: whatsappConfig } = await db
+    .from('whatsapp_config')
+    .select('provider, account_sid, auth_token, from_number')
+    .eq('account_id', accountId)
+    .eq('is_active', true)
+    .maybeSingle()
+
+  if (whatsappConfig?.provider === 'twilio') {
+    const creds = decryptTwilioConfig({
+      provider: whatsappConfig.provider,
+      account_sid: whatsappConfig.account_sid,
+      auth_token: whatsappConfig.auth_token,
+    })
+    if (!creds) {
+      console.error('[ai auto-reply] Twilio config missing — cannot send customer message.')
+      return
+    }
+    const { data: contact } = await db
+      .from('contacts')
+      .select('phone, wa_user_id')
+      .eq('id', contactId)
+      .maybeSingle()
+    const target = resolveContactSendTarget(contact)
+    if (!target || !target.isPhone) {
+      console.error('[ai auto-reply] No valid phone for contact — cannot send customer message.')
+      return
+    }
+    const to = formatTwilioTo(target.target)
+    const from = whatsappConfig.from_number || undefined
+    if (!from) {
+      console.error('[ai auto-reply] Twilio from_number not configured — cannot send customer message.')
+      return
+    }
+    const result = await twilioSendMessage(creds, { to, body: text }, from)
+    await persistBotMessage(db, {
+      accountId,
+      conversationId,
+      row: {
+        content_type: 'text',
+        content_text: text,
+        message_id: result.messageSid,
+        status: result.status,
+        ai_generated: true,
+      },
+      lastMessageText: text,
+    })
+  } else {
+    await engineSendText({
+      accountId,
+      userId: configOwnerUserId,
+      conversationId,
+      contactId,
+      text,
+      aiGenerated: true,
+    })
+  }
+}
+
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
   accountId: string
@@ -101,7 +179,16 @@ export async function dispatchInboundToAiReply(
     // Cheap early-out; the authoritative cap check is the atomic claim
     // below (this read can race a concurrent inbound).
     if (conv.ai_reply_count >= config.autoReplyMaxPerConversation) {
-      // Reply cap reached — escalate so a human takes over.
+      // Reply cap reached — tell the customer a human is taking over,
+      // then escalate so staff are notified via WhatsApp.
+      await sendCustomerMessage({
+        db,
+        accountId,
+        configOwnerUserId,
+        conversationId,
+        contactId,
+        text: 'You’ve been connected to a human agent who will assist you shortly.',
+      })
       const members = await fetchAccountMembers()
       void escalateConversation({
         accountId,
@@ -137,6 +224,14 @@ export async function dispatchInboundToAiReply(
       console.warn(
         `[ai auto-reply] account ${accountId} hit the per-account rate limit — skipping this inbound.`,
       )
+      await sendCustomerMessage({
+        db,
+        accountId,
+        configOwnerUserId,
+        conversationId,
+        contactId,
+        text: 'You’ve been connected to a human agent who will assist you shortly.',
+      })
       const members = await fetchAccountMembers()
       void escalateConversation({
         accountId,
@@ -201,13 +296,18 @@ export async function dispatchInboundToAiReply(
     })
 
     if (handoff || !text) {
-      // The model can't (or shouldn't) answer — stop auto-replying on
-      // this thread and hand it to a human. We (a) pause the bot here
-      // (sticky until re-enabled), (b) route the conversation to the
-      // configured handoff agent — null leaves it in the shared queue —
-      // and (c) leave a short internal note so whoever picks it up has
-      // context. Assigning fires the `on_conversation_assigned` trigger,
-      // which notifies the agent.
+      // The model can't (or shouldn't) answer — tell the customer a human
+      // is taking over, then pause auto-reply on this thread and escalate.
+      // Best-effort — never throws.
+      await sendCustomerMessage({
+        db,
+        accountId,
+        configOwnerUserId,
+        conversationId,
+        contactId,
+        text: 'You’ve been connected to a human agent who will assist you shortly.',
+      })
+
       const summary = buildHandoffSummary({
         messages,
         replyCount: conv.ai_reply_count ?? 0,
