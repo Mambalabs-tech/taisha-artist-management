@@ -295,9 +295,9 @@ export async function dispatchInboundToAiReply(
       usage,
     })
 
-    if (handoff || !text) {
-      // The model can't (or shouldn't) answer — tell the customer a human
-      // is taking over, then pause auto-reply on this thread and escalate.
+    if (handoff) {
+      // The model explicitly handed off — tell the customer a human is
+      // taking over, then pause auto-reply on this thread and escalate.
       // Best-effort — never throws.
       await sendCustomerMessage({
         db,
@@ -344,6 +344,21 @@ export async function dispatchInboundToAiReply(
           escalationRoles: config.escalationRoles,
         },
         members,
+      })
+      return
+    }
+
+    // Safety net: if the model returned empty text (not a handoff), send
+    // a friendly default greeting instead of escalating to a human.
+    if (!text || text.trim() === '') {
+      const defaultText = 'Hello! How can I help you today?'
+      await sendCustomerMessage({
+        db,
+        accountId,
+        configOwnerUserId,
+        conversationId,
+        contactId,
+        text: defaultText,
       })
       return
     }

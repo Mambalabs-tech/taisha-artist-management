@@ -67,7 +67,7 @@ export function buildSystemPrompt(args: {
 
   if (mode === 'auto_reply') {
     parts.push(
-      `You are replying automatically with no human in the loop. If you cannot confidently and safely help — the customer explicitly asks for a human, is upset or complaining, or the request needs information you do not have — reply with exactly ${HANDOFF_SENTINEL} and nothing else. A human agent will then take over. Prefer handing off over guessing.`,
+      `You are replying automatically with no human in the loop. GREETINGS: If the customer says hello, hi, habari, or similar — always greet them back warmly in their language and ask how you can help. Never hand off on a greeting. HANDOFF: Only reply with exactly ${HANDOFF_SENTINEL} and nothing else when the customer explicitly asks for a human, is upset or complaining, or you genuinely cannot help with their request. Otherwise answer helpfully in the customer's language.`,
     )
   }
 
