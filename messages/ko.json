@@ -41,6 +41,7 @@
     "unreadNotifications": "읽지 않은 알림 {count}건",
     "roleOwner": "소유자",
     "roleAdmin": "관리자",
+    "roleManager": "매니저",
     "roleAgent": "상담원",
     "roleViewer": "뷰어",
     "closeMenu": "메뉴 닫기",
@@ -2762,7 +2763,13 @@
       "signOutEverywhere": "모든 곳에서 로그아웃",
       "signOutFailed": "로그아웃 실패: {message}",
       "avatarAlt": "아바타",
-      "fullNamePlaceholder": "김민지"
+      "fullNamePlaceholder": "김민지",
+      "phoneNumber": "전화번호",
+      "phoneNumberPlaceholder": "+14155550123",
+      "phoneNumberHint": "WhatsApp 사용 가능한 번호 (E.164). AI 에스컬레이션 알림에 사용됩니다.",
+      "department": "부서",
+      "departmentPlaceholder": "예: 사운드 엔지니어링, 예약, 관리",
+      "departmentHint": "역할 기반 AI 에스컬레이션 라우팅에 사용됩니다 (예: 음성 문제는 사운드 엔지니어링으로)."
     },
     "appearance": {
       "title": "화면 설정",
@@ -3085,7 +3092,10 @@
     "creating": "계정 만드는 중...",
     "submit": "계정 만들기",
     "haveAccount": "이미 계정이 있으신가요?",
-    "signIn": "로그인"
+    "signIn": "로그인",
+    "inviteOnlyTitle": "초대만으로 가입 가능",
+    "inviteOnlyDesc": "이 워크스페이스는 공개 가입을 허용하지 않습니다. 계정 소유자에게 초대 링크를 요청하시거나, 이미 계정이 있다면 로그인하세요.",
+    "inviteOnlyHelp": "계정을 만들려면 유효한 초대 링크가 필요합니다. 계정 소유자에게 초대를 요청하세요."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "이메일을 확인하세요",

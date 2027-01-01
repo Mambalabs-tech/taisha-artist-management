@@ -56,6 +56,11 @@ const ROLE_CHIP: Record<
     // Primary-tinted: significant but not as scarce as owner.
     className: 'border-primary/40 bg-primary/10 text-primary',
   },
+  manager: {
+    icon: Users,
+    labelKey: 'roleManager',
+    className: 'border-blue-500/40 bg-blue-500/10 text-blue-300',
+  },
   agent: {
     icon: UserCog,
     labelKey: 'roleAgent',
@@ -83,6 +88,13 @@ interface NavItem {
   labelKey: string;
   icon: typeof LayoutDashboard;
   /**
+   * Minimum role required to see this nav item. When unset, everyone
+   * sees it. Owner/admin see everything; manager+ see operational
+   * pages; agent/viewer are restricted from automations, flows,
+   * AI agents, and workspaces.
+   */
+  minRole?: AccountRole;
+  /**
    * When true, the nav row renders a small "Beta" chip after the label.
    * Purely informational — doesn't affect routing or access.
    */
@@ -104,13 +116,29 @@ const navItems: NavItem[] = [
   { href: '/files', labelKey: 'files', icon: FileText },
   { href: '/pipelines', labelKey: 'pipelines', icon: GitBranch },
   { href: '/broadcasts', labelKey: 'broadcasts', icon: Radio },
-  { href: '/automations', labelKey: 'automations', icon: Zap },
-  { href: '/flows', labelKey: 'flows', icon: Workflow, beta: true },
-  { href: '/agents', labelKey: 'aiAgents', icon: Bot },
+  {
+    href: '/automations',
+    labelKey: 'automations',
+    icon: Zap,
+    minRole: 'manager',
+  },
+  {
+    href: '/flows',
+    labelKey: 'flows',
+    icon: Workflow,
+    beta: true,
+    minRole: 'manager',
+  },
+  {
+    href: '/agents',
+    labelKey: 'aiAgents',
+    icon: Bot,
+    minRole: 'manager',
+  },
 ];
 
 const bottomNavItems = [
-  { href: '/settings', labelKey: 'settings', icon: Settings },
+  { href: '/settings', labelKey: 'settings', icon: Settings, minRole: 'manager' },
 ];
 
 interface SidebarProps {
@@ -120,6 +148,7 @@ interface SidebarProps {
 }
 
 import { useTranslations } from 'next-intl';
+import { hasMinRole } from '@/lib/auth/roles';
 
 export function Sidebar({ open = false, onClose }: SidebarProps) {
   const t = useTranslations('Sidebar');
@@ -161,6 +190,27 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
       window.removeEventListener('keydown', onKey);
     };
   }, [open, onClose]);
+
+  // Filter nav items by the caller's role so restricted pages
+  // (automations, flows, AI agents, workspaces) never show for
+  // agent/viewer — only owner/admin/manager/tech see them.
+  const visibleNavItems = navItems.filter((item) => {
+    if (!item.minRole) return true
+    if (!accountRole) return false
+    return hasMinRole(
+      accountRole as AccountRole,
+      item.minRole as AccountRole
+    )
+  })
+
+  const visibleBottomNavItems = bottomNavItems.filter((item) => {
+    if (!item.minRole) return true
+    if (!accountRole) return false
+    return hasMinRole(
+      accountRole as AccountRole,
+      item.minRole as AccountRole
+    )
+  })
 
   return (
     <>
@@ -216,10 +266,9 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
           </button>
         </div>
 
-        {/* Main navigation */}
         <nav className="flex-1 overflow-y-auto px-3 py-4">
           <ul className="flex flex-col gap-1">
-            {navItems.map((item) => {
+            {visibleNavItems.map((item) => {
               const isActive =
                 pathname === item.href ||
                 (item.href !== '/dashboard' && pathname.startsWith(item.href));
@@ -286,7 +335,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
           <div className="border-border my-4 border-t" />
 
           <ul className="flex flex-col gap-1">
-            {bottomNavItems.map((item) => {
+            {visibleBottomNavItems.map((item) => {
               const isActive = pathname.startsWith(item.href);
               return (
                 <li key={item.href}>

@@ -49,11 +49,14 @@ export function defaultArtistWorkspaceRole(
     case 'owner':
     case 'admin':
       return 'manager';
+    case 'manager':
+      return 'manager';
     case 'agent':
       return 'assistant';
     case 'viewer':
       return 'artist';
   }
+  return 'artist';
 }
 
 export function canManageArtistProjects(role: ArtistWorkspaceRole) {

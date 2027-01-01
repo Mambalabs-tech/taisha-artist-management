@@ -41,6 +41,7 @@
     "unreadNotifications": "{count} {count, plural, =1 {notificación sin leer} other {notificaciones sin leer}}",
     "roleOwner": "Propietario",
     "roleAdmin": "Administrador",
+    "roleManager": "Gerente",
     "roleAgent": "Agente",
     "roleViewer": "Observador",
     "closeMenu": "Cerrar menú",
@@ -2762,7 +2763,13 @@
       "signOutEverywhere": "Cerrar sesión en todas partes",
       "signOutFailed": "Error al cerrar sesión: {message}",
       "avatarAlt": "Avatar",
-      "fullNamePlaceholder": "María García"
+      "fullNamePlaceholder": "María García",
+      "phoneNumber": "Número de teléfono",
+      "phoneNumberPlaceholder": "+14155550123",
+      "phoneNumberHint": "Número habilitado para WhatsApp (E.164). Se usa para alertas de escalación de IA.",
+      "department": "Departamento",
+      "departmentPlaceholder": "p. ej. Ingeniería de sonido, Reservas, Gestión",
+      "departmentHint": "Se usa para el enrutamiento de escalación de IA por rol (p. ej. problemas de sonido van a ingeniería de sonido)."
     },
     "appearance": {
       "title": "Apariencia",
@@ -3085,7 +3092,10 @@
     "creating": "Creando cuenta...",
     "submit": "Crear cuenta",
     "haveAccount": "¿Ya tienes una cuenta?",
-    "signIn": "Iniciar sesión"
+    "signIn": "Iniciar sesión",
+    "inviteOnlyTitle": "Acceso solo por invitación",
+    "inviteOnlyDesc": "Este espacio de trabajo no permite registros abiertos. Pide al propietario de la cuenta un enlace de invitación, o inicia sesión si ya tienes una cuenta.",
+    "inviteOnlyHelp": "Necesitas un enlace de invitación válido para crear una cuenta. Pide a tu propietario de cuenta que te invite."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Revisa tu correo",

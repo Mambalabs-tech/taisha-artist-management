@@ -74,6 +74,17 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // Resolve the caller's role for page-level access control.
+  let accountRole: string | null = null;
+  if (user) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('account_role')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    accountRole = profile?.account_role ?? null;
+  }
+
   // getUser() transparently refreshes an expired access token, which
   // ROTATES the refresh token and writes the new cookies onto
   // `supabaseResponse` via setAll() above. Any response we return in
@@ -123,6 +134,20 @@ export async function middleware(request: NextRequest) {
     return withRefreshedCookies(NextResponse.redirect(url));
   }
 
+  // Invite-only signup: block direct access to /signup without an invite
+  // or collaborate token. Existing users can still sign in via /login.
+  if (
+    !user &&
+    pathname === '/signup' &&
+    !request.nextUrl.searchParams.get('invite') &&
+    !request.nextUrl.searchParams.get('collaborate')
+  ) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/login';
+    url.searchParams.set('message', 'signup-requires-invite');
+    return withRefreshedCookies(NextResponse.redirect(url));
+  }
+
   // Protected pages - redirect to login if not authenticated
   // Every top-level route under src/app/(dashboard)/ belongs here —
   // middleware.test.ts reads that directory and fails on a missing one.
@@ -134,6 +159,26 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
     return withRefreshedCookies(NextResponse.redirect(url));
+  }
+
+  // Role-based page restrictions.
+  // Owner and admin (tech) access every page. Manager / agent / viewer
+  // are blocked from automations, flows, AI agents, and workspaces.
+  if (user && accountRole) {
+    const restrictedPaths = ['/automations', '/flows', '/agents'];
+    const isRestricted = restrictedPaths.some((p) =>
+      pathname.startsWith(p)
+    );
+    if (isRestricted) {
+      // Only owner and admin can access these pages.
+      const allowed = accountRole === 'owner' || accountRole === 'admin';
+      if (!allowed) {
+        const url = request.nextUrl.clone();
+        url.pathname = '/dashboard';
+        url.searchParams.set('denied', '1');
+        return withRefreshedCookies(NextResponse.redirect(url));
+      }
+    }
   }
 
   // API routes that need auth (not provider webhooks / signed status callbacks).

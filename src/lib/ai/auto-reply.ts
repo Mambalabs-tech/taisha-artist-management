@@ -15,6 +15,13 @@ import {
 import { sendTypingIndicator } from '@/lib/whatsapp/meta-api'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 import { fetchAccountMembers } from '@/lib/account/members'
+import {
+  twilioSendMessage,
+  decryptTwilioConfig,
+  formatTwilioTo,
+} from '@/lib/whatsapp/twilio-api'
+import { persistBotMessage } from '@/lib/whatsapp/engine-send'
+import { resolveContactSendTarget } from '@/lib/whatsapp/wa-identity'
 
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
@@ -270,14 +277,81 @@ export async function dispatchInboundToAiReply(
     }
     if (claimed !== true) return
 
-    await engineSendText({
-      accountId,
-      userId: configOwnerUserId,
-      conversationId,
-      contactId,
-      text,
-      aiGenerated: true,
-    })
+    // Send via the account's configured WhatsApp provider (Meta or Twilio).
+    // Best-effort: a send failure is logged but never crashes the webhook.
+    try {
+      const { data: whatsappConfig } = await db
+        .from('whatsapp_config')
+        .select('provider, account_sid, auth_token, from_number')
+        .eq('account_id', accountId)
+        .eq('is_active', true)
+        .maybeSingle()
+
+      if (whatsappConfig?.provider === 'twilio') {
+        // ---- Twilio send path ----
+        const creds = decryptTwilioConfig({
+          provider: whatsappConfig.provider,
+          account_sid: whatsappConfig.account_sid,
+          auth_token: whatsappConfig.auth_token,
+        })
+        if (!creds) {
+          console.error(
+            '[ai auto-reply] Twilio config missing credentials — cannot send.',
+          )
+          return
+        }
+
+        // Resolve the contact's phone number for Twilio delivery.
+        const { data: contact } = await db
+          .from('contacts')
+          .select('phone, wa_user_id')
+          .eq('id', contactId)
+          .maybeSingle()
+        const target = resolveContactSendTarget(contact)
+        if (!target || !target.isPhone) {
+          console.error(
+            '[ai auto-reply] No valid phone number for contact — cannot send via Twilio.',
+          )
+          return
+        }
+
+        const to = formatTwilioTo(target.target)
+        const from = whatsappConfig.from_number || undefined
+        if (!from) {
+          console.error(
+            '[ai auto-reply] Twilio from_number not configured — cannot send.',
+          )
+          return
+        }
+
+        const result = await twilioSendMessage(creds, { to, body: text }, from)
+
+        await persistBotMessage(db, {
+          accountId,
+          conversationId,
+          row: {
+            content_type: 'text',
+            content_text: text,
+            message_id: result.messageSid,
+            status: result.status,
+            ai_generated: true,
+          },
+          lastMessageText: text,
+        })
+      } else {
+        // ---- Meta send path (existing) ----
+        await engineSendText({
+          accountId,
+          userId: configOwnerUserId,
+          conversationId,
+          contactId,
+          text,
+          aiGenerated: true,
+        })
+      }
+    } catch (sendErr) {
+      console.error('[ai auto-reply] provider send failed:', sendErr)
+    }
   } catch (err) {
     console.error('[ai auto-reply] dispatch failed:', err)
   }

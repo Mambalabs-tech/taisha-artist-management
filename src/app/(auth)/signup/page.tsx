@@ -15,7 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { MessageSquare, CheckCircle, UsersRound } from "lucide-react";
+import { MessageSquare, CheckCircle, UsersRound, AlertCircle } from "lucide-react";
 
 // `useSearchParams` opts the component out of static prerendering
 // unless wrapped in Suspense — same pattern as /login.
@@ -37,6 +37,10 @@ function SignupPageInner() {
   const inviteToken = searchParams.get("invite");
   const collaborationToken = searchParams.get("collaborate");
   const t = useTranslations("SignupPage");
+
+  // Signup is invite-only: without a valid invite token the page
+  // renders an "access by invite" message instead of the form.
+  const requireInvite = !inviteToken && !collaborationToken;
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -100,6 +104,36 @@ function SignupPageInner() {
     setSuccess(true);
     setLoading(false);
   };
+
+  // Invite-only: block direct signup without a token.
+  if (requireInvite) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-4">
+        <Card className="w-full max-w-md border-border bg-card">
+          <CardHeader className="items-center text-center">
+            <AlertCircle className="mb-2 h-6 w-6 text-amber-400" />
+            <CardTitle className="text-xl text-foreground">
+              {t("inviteOnlyTitle")}
+            </CardTitle>
+            <CardDescription className="text-muted-foreground">
+              {t("inviteOnlyDesc")}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground mb-4">
+              {t("inviteOnlyHelp")}
+            </p>
+            <Link
+              href="/login"
+              className="text-primary hover:text-primary/80"
+            >
+              {t("signIn")}
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   if (success) {
     return (

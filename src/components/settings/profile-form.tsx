@@ -41,6 +41,8 @@ export function ProfileForm() {
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [department, setDepartment] = useState('');
   const [pendingAvatar, setPendingAvatar] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [removeAvatar, setRemoveAvatar] = useState(false);
@@ -52,6 +54,8 @@ export function ProfileForm() {
     if (!profile) return;
     setFullName(profile.full_name ?? '');
     setEmail(profile.email ?? '');
+    setPhoneNumber(profile.phone_number ?? '');
+    setDepartment(profile.department ?? '');
   }, [profile]);
 
   // Cleanup object URLs to avoid leaks.
@@ -138,12 +142,14 @@ export function ProfileForm() {
         nextAvatarUrl = null;
       }
 
-      // Persist name + avatar to profiles.
+      // Persist name + avatar + phone + department to profiles.
       const { error: updateError } = await supabase
         .from('profiles')
         .update({
           full_name: trimmedName,
           avatar_url: nextAvatarUrl,
+          phone_number: phoneNumber.trim() || null,
+          department: department.trim() || null,
         })
         .eq('user_id', user.id);
       if (updateError) {
@@ -194,6 +200,8 @@ export function ProfileForm() {
     !!profile &&
     (fullName.trim() !== (profile.full_name ?? '') ||
       email.trim().toLowerCase() !== (profile.email ?? '').toLowerCase() ||
+      phoneNumber.trim() !== (profile.phone_number ?? '').toLowerCase() ||
+      department.trim() !== (profile.department ?? '').toLowerCase() ||
       pendingAvatar !== null ||
       removeAvatar);
 
@@ -301,6 +309,43 @@ export function ProfileForm() {
                 </span>
               </p>
             )}
+          </div>
+
+          {/* Phone number */}
+          <div className="space-y-2">
+            <Label htmlFor="profile-phone" className="text-foreground">
+              {t('phoneNumber')}
+            </Label>
+            <Input
+              id="profile-phone"
+              type="tel"
+              value={phoneNumber}
+              onChange={(e) => setPhoneNumber(e.target.value)}
+              placeholder={t('phoneNumberPlaceholder')}
+              disabled={saving}
+              maxLength={20}
+            />
+            <p className="text-xs text-muted-foreground">
+              {t('phoneNumberHint')}
+            </p>
+          </div>
+
+          {/* Department */}
+          <div className="space-y-2">
+            <Label htmlFor="profile-department" className="text-foreground">
+              {t('department')}
+            </Label>
+            <Input
+              id="profile-department"
+              value={department}
+              onChange={(e) => setDepartment(e.target.value)}
+              placeholder={t('departmentPlaceholder')}
+              disabled={saving}
+              maxLength={50}
+            />
+            <p className="text-xs text-muted-foreground">
+              {t('departmentHint')}
+            </p>
           </div>
 
           {/* Read-only block */}

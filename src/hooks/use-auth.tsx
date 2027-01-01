@@ -33,6 +33,10 @@ interface Profile {
   email: string;
   avatar_url: string | null;
   role: string | null;
+  /** WhatsApp-enabled phone number (E.164) for AI escalation alerts. Migration 086. */
+  phone_number: string | null;
+  /** Staff specialty/department for role-based escalation routing. Migration 086. */
+  department: string | null;
   /**
    * Opted-in beta feature keys for this account. No current feature
    * reads this — Flows was the last user and went to soft-GA in PR
@@ -157,6 +161,8 @@ interface ProfileRow {
   email: string;
   avatar_url: string | null;
   role: string | null;
+  phone_number: string | null;
+  department: string | null;
   beta_features: string[] | null;
   account_id: string | null;
   account_role: string | null;
@@ -202,7 +208,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const result = await supabase
           .from('profiles')
           .select(
-            'id, full_name, email, avatar_url, role, beta_features, account_id, account_role'
+            'id, full_name, email, avatar_url, role, phone_number, department, beta_features, account_id, account_role'
           )
           .eq('user_id', userId)
           .maybeSingle();
@@ -311,6 +317,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           email: data.email,
           avatar_url: data.avatar_url,
           role: data.role,
+          phone_number: data.phone_number ?? null,
+          department: data.department ?? null,
           // `beta_features` is `NOT NULL DEFAULT ARRAY[]` in the DB, but
           // narrow defensively in case the column hasn't been migrated yet
           // (older deployments running 011 lazily) — `null` reads as no

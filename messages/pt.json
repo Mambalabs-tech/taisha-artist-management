@@ -41,6 +41,7 @@
     "unreadNotifications": "{count} {count, plural, =1 {notificação não lida} other {notificações não lidas}}",
     "roleOwner": "Proprietário",
     "roleAdmin": "Administrador",
+    "roleManager": "Gerente",
     "roleAgent": "Agente",
     "roleViewer": "Visualizador",
     "closeMenu": "Fechar menu",
@@ -2762,7 +2763,13 @@
       "signOutEverywhere": "Sair de todos os lugares",
       "signOutFailed": "Falha ao sair: {message}",
       "avatarAlt": "Avatar",
-      "fullNamePlaceholder": "Maria Souza"
+      "fullNamePlaceholder": "Maria Souza",
+      "phoneNumber": "Número de telefone",
+      "phoneNumberPlaceholder": "+14155550123",
+      "phoneNumberHint": "Número habilitado para WhatsApp (E.164). Usado para alertas de escalonamento de IA.",
+      "department": "Departamento",
+      "departmentPlaceholder": "ex. Engenharia de som, Reservas, Gestão",
+      "departmentHint": "Usado para roteamento de escalonamento de IA baseado em função (ex. problemas de som vão para engenharia de som)."
     },
     "appearance": {
       "title": "Aparência",
@@ -3085,7 +3092,10 @@
     "creating": "Criando conta...",
     "submit": "Criar conta",
     "haveAccount": "Já tem uma conta?",
-    "signIn": "Entrar"
+    "signIn": "Entrar",
+    "inviteOnlyTitle": "Acesso apenas por convite",
+    "inviteOnlyDesc": "Este espaço de trabalho não permite inscrições abertas. Peça ao proprietário da conta um link de convite, ou faça login se já tiver uma conta.",
+    "inviteOnlyHelp": "Você precisa de um link de convite válido para criar uma conta. Peça ao proprietário da conta para convidá-lo."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Verifique seu e-mail",

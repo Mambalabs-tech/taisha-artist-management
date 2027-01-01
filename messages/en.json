@@ -41,6 +41,7 @@
     "unreadNotifications": "{count} unread {count, plural, =1 {notification} other {notifications}}",
     "roleOwner": "Owner",
     "roleAdmin": "Admin",
+    "roleManager": "Manager",
     "roleAgent": "Agent",
     "roleViewer": "Viewer",
     "closeMenu": "Close menu",
@@ -2762,7 +2763,13 @@
       "signOutEverywhere": "Sign out everywhere",
       "signOutFailed": "Sign-out failed: {message}",
       "avatarAlt": "Avatar",
-      "fullNamePlaceholder": "Ada Lovelace"
+      "fullNamePlaceholder": "Ada Lovelace",
+      "phoneNumber": "Phone number",
+      "phoneNumberPlaceholder": "+14155550123",
+      "phoneNumberHint": "WhatsApp-enabled number (E.164). Used for AI escalation alerts.",
+      "department": "Department",
+      "departmentPlaceholder": "e.g. Sound engineering, Booking, Management",
+      "departmentHint": "Used for role-based AI escalation routing (e.g. sound issues go to sound engineering)."
     },
     "appearance": {
       "title": "Appearance",
@@ -3085,7 +3092,10 @@
     "creating": "Creating account...",
     "submit": "Create account",
     "haveAccount": "Already have an account?",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "inviteOnlyTitle": "Access by invitation only",
+    "inviteOnlyDesc": "This workspace doesn't allow open signups. Please ask the account owner for an invite link, or sign in if you already have an account.",
+    "inviteOnlyHelp": "You need a valid invitation link to create an account. Ask your account owner to invite you."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Check your email",
